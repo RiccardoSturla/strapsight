@@ -83,7 +83,8 @@ def make_export(
     minutes = _simulate_minutes(person, nights, rng)
 
     recorded = minutes[minutes["worn"]]
-    heart_rate = recorded[["date", "time", "heartRate"]]
+    on_schedule = recorded["time"].str[3:].astype(int) % person.heart_rate_interval == 0
+    heart_rate = recorded.loc[on_schedule, ["date", "time", "heartRate"]]
     steps = recorded.loc[recorded["steps"] > 0, ["date", "time", "steps"]]
     tables = {
         "ACTIVITY_MINUTE": steps,
@@ -108,18 +109,22 @@ def _simulate_minutes(
     days = day.max() + 1
 
     minutes["stage"] = ""
+    minutes["sleep_label"] = pd.NaT
     minutes["worn"] = True
     for night in nights:
         asleep = slice(night.start, night.end - timedelta(minutes=1))
         if night.recorded:
             count = len(minutes.loc[asleep])
             minutes.loc[asleep, "stage"] = _night_stages(count, rng)
+            minutes.loc[asleep, "sleep_label"] = _sleep_labels(person, minutes.loc[asleep].index)
         else:
             minutes.loc[asleep, "worn"] = False
 
     nap = (rng.random(days) < NAP_SHARE)[day] & (hour >= 14) & (hour < 14 + NAP_MINUTES / 60)
     minutes["nap"] = nap & (minutes["stage"] == "")
     minutes.loc[minutes["nap"], "stage"] = "LIGHT"
+    for _, nap_minutes in minutes[minutes["nap"]].groupby("date"):
+        minutes.loc[nap_minutes.index, "sleep_label"] = _sleep_labels(person, nap_minutes.index)
 
     charging = rng.random(days) < person.evening_charge_share
     charge_start = rng.uniform(18, 20, days)
@@ -142,6 +147,17 @@ def _simulate_minutes(
     walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & (rng.random(len(hour)) < 0.2)
     minutes["steps"] = np.where(walking | workout, rng.integers(5, 110, len(hour)), 0)
     return minutes
+
+
+def _sleep_labels(person: Person, index: pd.Index) -> pd.DatetimeIndex:
+    """Return the local time of sleep minutes, keeping the UTC offset the episode began with.
+
+    Unlike heart rate, SLEEP_MINUTE never has 24:xx labels and never changes offset mid-night.
+    """
+    moments = pd.DatetimeIndex(index)
+    utc = moments.tz_localize(None)
+    local = moments[:1].tz_convert(person.zone_at(moments[0].to_pydatetime())).tz_localize(None)
+    return utc + (local[0] - utc[0])
 
 
 def _night_stages(count: int, rng: np.random.Generator) -> NDArray[np.str_]:
@@ -171,9 +187,15 @@ def _sleep_minute_table(
     recorded: pd.DataFrame, heart_rate: pd.DataFrame, shift_days: int
 ) -> pd.DataFrame:
     """Shift the dates, then look up `hr` at the shifted date: the order a real export implies."""
-    table = recorded.loc[recorded["stage"] != "", ["date", "time", "stage"]].copy()
-    dates = pd.to_datetime(table["date"]) + pd.Timedelta(days=shift_days)
-    table["date"] = dates.dt.strftime("%Y-%m-%d")
+    asleep = recorded[recorded["stage"] != ""]
+    labels = pd.to_datetime(asleep["sleep_label"]) + pd.Timedelta(days=shift_days)
+    table = pd.DataFrame(
+        {
+            "date": labels.dt.strftime("%Y-%m-%d"),
+            "time": labels.dt.strftime("%H:%M"),
+            "stage": asleep["stage"],
+        }
+    )
     table = table.merge(heart_rate, on=["date", "time"], how="left")
     table["hr"] = table.pop("heartRate").astype("Int64")
     table["respiratory_rate"] = ""
