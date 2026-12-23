@@ -51,6 +51,22 @@ class Timeline:
     recording_interval: int
     """Usual minutes between two heart rate records."""
 
+    def away_minutes(self) -> pd.Series[bool]:
+        """Return whether each minute belongs to a trip, travel included.
+
+        A trip lasts from the end of the last night at home to the start of the next one.
+        """
+        away = pd.Series(False, index=self.minutes.index)
+        trips = self.nights["away"].ne(self.nights["away"].shift()).cumsum()
+        previous_end = self.nights["end"].shift()
+        next_start = self.nights["start"].shift(-1)
+        for _, trip in self.nights[self.nights["away"]].groupby(trips):
+            start, end = previous_end[trip.index[0]], next_start[trip.index[-1]]
+            after = away.index >= start if pd.notna(start) else True
+            before = away.index < end if pd.notna(end) else True
+            away[after & before] = True
+        return away
+
 
 @dataclass(frozen=True)
 class _Stay:

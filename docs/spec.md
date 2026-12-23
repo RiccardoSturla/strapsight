@@ -77,9 +77,9 @@ The app asks the user only for what no export contains: home time zone, free day
 
 Thresholds marked † are design choices of this project, not values from the literature. They are named constants in the code.
 
-**Uncertainty.** Consecutive days are not independent, so intervals come from a moving block bootstrap: 7-day blocks†, 1,000 resamples, 95% percentile interval, fixed seed. They cover day-to-day variation only, not the measurement error of the strap.
+**Uncertainty.** Consecutive days are not independent, so intervals come from a moving block bootstrap: 7-day blocks†, 1,000 resamples, 95% percentile interval, fixed seed. They cover day-to-day variation only, not the measurement error of the strap. They are somewhat too narrow: in simulations with moderately similar consecutive days, the 95% interval held the true value 92% of the time with about a year of data, and 84% with 60 days.
 
-**Away nights** are excluded from headline values and shown separately in charts.
+**Trips** are excluded from headline values and shown separately in charts. A trip lasts from the end of the last night at home to the start of the next one.
 
 ### 3.1 Sleep regularity
 How likely the user is to be in the same state, asleep or awake, at the same time on consecutive days.
@@ -93,7 +93,7 @@ p   = share of minute pairs 24 h apart that have the same state
 
 **Missing data.** Only pairs with two known states count. Missing minutes are not spread evenly: the strap is often charged at the same time of day, usually while awake. To limit this bias, `p` is computed for each of the 1,440 minutes of the day and then averaged. With complete data this equals the published formula.
 
-- **Minimum data†:** 14 day pairs with at least 80% known minutes, and data at every minute of the day.
+- **Minimum data†:** 14 day pairs with at least 80% known minutes, and data at every minute of the day. The trend needs the same within its 28 days, and is left blank otherwise.
 - **Shown:** the value with its interval, and a 28-day rolling trend.
 - **Limits:** quiet wakefulness can be recorded as sleep. A random sleeper scores 0 only if they sleep half of the time. No "good" or "bad" label is given.
 - **Source:** Phillips et al. 2017 [1].
