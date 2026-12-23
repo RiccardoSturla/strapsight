@@ -38,6 +38,10 @@ class Person:
     heart_rate_amplitude: float = 9.0
     heart_rate_peak_hour: float = 15.5
     heart_rate_noise_sd: float = 4.0
+    awake_heart_rate: float = 0.0
+    """Beats per minute added while awake. Above zero, the day is no longer a pure wave."""
+    commute_hours: tuple[float, ...] = ()
+    """When a half-hour walk to or from work begins, on workdays."""
     heart_rate_interval: int = 1
     """Minutes between two heart rate records, a setting users can change."""
 
@@ -54,6 +58,17 @@ class Person:
             if left <= moment < returned:
                 return ZoneInfo(self.trip.zone)
         return ZoneInfo(self.home_zone)
+
+
+DEMO_PERSON = Person(
+    days=365,
+    trip=Trip(date(2026, 3, 4), date(2026, 3, 16), "America/New_York"),
+    heart_rate_mean=56.0,
+    heart_rate_amplitude=4.0,
+    awake_heart_rate=14.0,
+    commute_hours=(8.0, 17.75),
+)
+"""The invented person of the demo. As in real life, heart rate jumps after waking up."""
 
 
 @dataclass(frozen=True)

@@ -193,3 +193,20 @@ def test_free_day_delay_can_be_recovered() -> None:
 
     delay = np.mean(midpoints[True]) - np.mean(midpoints[False])
     assert delay == pytest.approx(person.free_day_delay_hours, abs=0.35)
+
+
+def test_commute_and_waking_up_raise_heart_rate() -> None:
+    person = Person(
+        days=28, trip=None, awake_heart_rate=10, commute_hours=(9.0,), heart_rate_amplitude=0
+    )
+    heart_rate = read(make_export(person))["HEARTRATE_AUTO"]
+    weekend = pd.to_datetime(heart_rate["date"]).dt.day_of_week >= 5
+
+    def mean(start: str, end: str, days: pd.Series[bool]) -> float:
+        inside = heart_rate["time"].between(start, end, inclusive="left")
+        return float(heart_rate.loc[inside & days, "heartRate"].mean())
+
+    assert mean("03:00", "04:00", weekend) == pytest.approx(66, abs=1)
+    assert mean("11:00", "13:00", weekend) == pytest.approx(76, abs=1)
+    assert mean("09:00", "09:30", ~weekend) == pytest.approx(76 + 18, abs=1)
+    assert mean("09:35", "10:00", ~weekend) == pytest.approx(76, abs=1)

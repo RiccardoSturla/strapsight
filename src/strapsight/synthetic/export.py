@@ -13,7 +13,7 @@ import pyzipper
 from numpy.typing import NDArray
 
 from strapsight.synthetic.clock import local_labels
-from strapsight.synthetic.person import Night, Person, make_nights
+from strapsight.synthetic.person import SATURDAY, Night, Person, make_nights
 
 BYTE_ORDER_MARK = "\ufeff"
 FILE_TIMESTAMP = "1700000000000"
@@ -34,6 +34,7 @@ SLEEP_CYCLE_MINUTES = 90
 WORKOUT_EVERY_DAYS = 3
 WORKOUT_MINUTES = 45
 WORKOUT_EXTRA_HEART_RATE = 45
+COMMUTE_EXTRA_HEART_RATE = 18
 NAP_SHARE = 0.15
 NAP_MINUTES = 40
 
@@ -141,11 +142,18 @@ def _simulate_minutes(
         2 * np.pi * (hour - person.heart_rate_peak_hour) / 24
     )
     noise = _correlated_noise(len(minutes), person.heart_rate_noise_sd, rng)
-    rate = person.heart_rate_mean + rhythm + noise + WORKOUT_EXTRA_HEART_RATE * workout
+    awake = (minutes["stage"] == "").to_numpy()
+    workday = (pd.to_datetime(minutes["date"]).dt.day_of_week < SATURDAY).to_numpy()
+    commute = np.zeros(len(minutes), dtype=bool)
+    for start in person.commute_hours:
+        commute |= awake & workday & (hour >= start) & (hour < start + 0.5)
+    rate = person.heart_rate_mean + rhythm + noise
+    rate += WORKOUT_EXTRA_HEART_RATE * workout + COMMUTE_EXTRA_HEART_RATE * commute
+    rate += person.awake_heart_rate * awake
     minutes["heartRate"] = np.clip(np.rint(rate), 35, 200).astype(int)
 
     walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & (rng.random(len(hour)) < 0.2)
-    minutes["steps"] = np.where(walking | workout, rng.integers(5, 110, len(hour)), 0)
+    minutes["steps"] = np.where(walking | workout | commute, rng.integers(5, 110, len(hour)), 0)
     return minutes
 
 

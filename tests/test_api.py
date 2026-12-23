@@ -15,7 +15,7 @@ from strapsight.api import app as app_module
 from strapsight.api.__main__ import mode_from_environment
 from strapsight.api.app import create_app
 from strapsight.api.upload import Upload
-from strapsight.synthetic import Person, SyntheticExport, make_export
+from strapsight.synthetic import DEMO_PERSON, Person, make_export
 
 PASSWORD = "correct horse"
 SETTINGS = {"home_zone": "Europe/Berlin"}
@@ -32,9 +32,9 @@ def private() -> TestClient:
 
 
 @pytest.fixture(scope="module")
-def archive(export: SyntheticExport) -> bytes:
+def archive() -> bytes:
     buffer = BytesIO()
-    export.write_zip(buffer, PASSWORD)
+    make_export(DEMO_PERSON).write_zip(buffer, PASSWORD)
     return buffer.getvalue()
 
 
@@ -96,7 +96,8 @@ def test_demo_report_has_every_metric(demo: TestClient) -> None:
 
     metrics = ["regularity", "social_jet_lag", "sleep_debt", "rhythm", "rhythm_with_workouts"]
     assert [report[metric]["status"] for metric in metrics] == ["ok"] * 5
-    assert len(report["nights"]) > 100
+    assert len(report["nights"]) > 340
+    assert 0.6 < report["rhythm"]["explained"] < 0.9  # one wave is not the whole story
     assert report["sleep_debt"]["trend"][0]["value"] is None  # too early for 14 days
     assert date.fromisoformat(report["nights"][0]["date"]) == date(2025, 8, 5)
 
