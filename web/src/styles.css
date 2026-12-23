@@ -1,0 +1,525 @@
+/* Two series colors, checked for the common kinds of color blindness on both surfaces.
+   Work and free nights also differ by position (the "Free" row) or by shape. */
+:root {
+  --ground: #eef0f8;
+  --sheet: #fff;
+  --wash: #e4e6f7;
+  --ink: #1d1f45;
+  --soft: #5a5d80;
+  --line: #d9dcea;
+  --work: #4a4fc4;
+  --free: #d9730d;
+  --away: #a4a8c0;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1b1e3a;
+    --sheet: #15172b;
+    --wash: #282c52;
+    --ink: #eceefb;
+    --soft: #a9adcf;
+    --line: #33375c;
+    --work: #7f86f2;
+    --free: #d97a1e;
+    --away: #686d92;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    400 1rem / 1.55 "Archivo Variable",
+    sans-serif;
+}
+h1,
+h2,
+p,
+dl,
+dd,
+ul,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+h1 {
+  max-width: 24ch;
+  font-size: clamp(1.55rem, 1.1rem + 1.7vw, 2.5rem);
+  font-weight: 640;
+  font-stretch: 112%;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.35rem;
+  font-weight: 640;
+  font-stretch: 108%;
+  line-height: 1.25;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+legend {
+  padding: 0;
+}
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--work);
+  outline-offset: 2px;
+}
+.wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.soft {
+  color: var(--soft);
+}
+
+/* Shell */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.6rem;
+  padding-block: 1rem;
+}
+.brand {
+  flex: 1;
+  font-size: 1.1rem;
+  font-weight: 780;
+  font-stretch: 122%;
+}
+.plain {
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--soft);
+  border-radius: 99px;
+  background: none;
+}
+.plain:hover {
+  background: var(--wash);
+}
+.primary {
+  padding: 0.75rem 1.3rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--work);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.notice {
+  padding-block: 0.55rem;
+  background: var(--wash);
+  font-size: 0.92rem;
+}
+main {
+  padding-bottom: 4rem;
+  transition: opacity 0.2s;
+}
+main[aria-busy="true"] {
+  opacity: 0.55;
+}
+.waiting,
+.problem {
+  display: grid;
+  gap: 0.8rem;
+  padding-block: 2.5rem;
+}
+.problem {
+  padding-block: 1rem;
+  font-weight: 600;
+}
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding-block: 2.2rem 1.2rem;
+}
+.band {
+  border-block: 1px solid var(--line);
+  background: var(--sheet);
+}
+
+/* Charts */
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+svg text {
+  fill: var(--soft);
+  font-size: 12.5px;
+  font-stretch: 88%;
+  font-variant-numeric: tabular-nums;
+}
+svg .strong {
+  fill: var(--ink);
+  font-weight: 600;
+}
+svg .halo {
+  stroke: var(--sheet);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.plot .halo {
+  stroke: var(--ground);
+}
+.work {
+  fill: var(--work);
+}
+.free {
+  fill: var(--free);
+}
+.away {
+  fill: var(--away);
+}
+.night {
+  transition: opacity 0.35s;
+}
+.grid,
+.cursor,
+.mean,
+.bracket {
+  stroke: var(--line);
+}
+.cursor {
+  stroke: var(--ink);
+}
+.mean {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.bracket {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.total {
+  fill: var(--ink);
+}
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.track {
+  fill: var(--away);
+  opacity: 0.22;
+}
+.marked {
+  fill: var(--ink);
+}
+.actogram,
+.plot {
+  position: relative;
+}
+.actogram {
+  min-height: 540px;
+}
+.actogram svg {
+  touch-action: pan-y;
+}
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.3rem;
+  font-size: 0.92rem;
+  list-style: none;
+}
+.legend li::before {
+  content: "";
+  display: inline-block;
+  width: 0.42rem;
+  height: 1.05rem;
+  margin-right: 0.5rem;
+  border-radius: 3px;
+  background: var(--away);
+  vertical-align: -0.18rem;
+}
+.legend .work::before {
+  background: var(--work);
+}
+.legend .free::before {
+  background: var(--free);
+}
+.legend .circle::before,
+.legend .diamond::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.legend .diamond::before {
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+/* Metrics */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.metrics button {
+  margin-top: -1px;
+  padding: 1.3rem 1.4rem 1.2rem 0;
+  border: 0;
+  border-top: 5px solid transparent;
+  background: none;
+  color: var(--soft);
+  text-align: left;
+}
+.metrics button + button {
+  padding-left: 1.4rem;
+}
+.metrics button:hover {
+  color: var(--ink);
+}
+.metrics [aria-selected="true"] {
+  border-top-color: var(--ink);
+  color: var(--ink);
+}
+.metrics span {
+  display: block;
+}
+.metrics .name {
+  font-weight: 560;
+}
+.metrics .value {
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.15rem);
+  font-weight: 640;
+  font-stretch: 108%;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.metrics .range {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 2rem 4rem;
+  padding-top: 1.4rem;
+}
+.prose {
+  display: grid;
+  gap: 1rem;
+  max-width: 58ch;
+}
+.prose dl {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  color: var(--soft);
+}
+figcaption {
+  margin-bottom: 0.7rem;
+  font-weight: 600;
+}
+.subtitle {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+}
+details {
+  margin-top: 0.8rem;
+  font-size: 0.92rem;
+}
+summary {
+  color: var(--soft);
+  cursor: pointer;
+}
+.scroll {
+  max-height: 260px;
+  margin-top: 0.5rem;
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.35rem 0.9rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+}
+
+/* Forms */
+.choices,
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.choices legend {
+  margin-bottom: 0.5rem;
+}
+.choices button,
+.days label {
+  padding: 0.35rem 0.62rem;
+  border: 1px solid var(--soft);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.choices [aria-pressed="true"],
+.days label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+.days label:has(:focus-visible) {
+  outline: 3px solid var(--work);
+  outline-offset: 2px;
+}
+.days input {
+  position: absolute;
+  opacity: 0;
+}
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+form legend,
+.field {
+  font-weight: 600;
+}
+form legend {
+  margin-bottom: 0.35rem;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+form select,
+form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--soft);
+  border-radius: 6px;
+  background: var(--sheet);
+  font-weight: 400;
+}
+.period {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 0.4rem;
+}
+.actions {
+  display: flex;
+  gap: 0.8rem;
+}
+dialog {
+  width: min(28rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 1.6rem;
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(29 31 69 / 55%);
+}
+
+@media (max-width: 760px) {
+  .lead {
+    padding-block: 1.4rem 1rem;
+  }
+  /* The metrics come first, so that their effect on the chart is visible */
+  .sleep {
+    display: flex;
+    flex-direction: column;
+  }
+  .sleep .band {
+    order: 1;
+  }
+  .sleep .detail {
+    order: 2;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .metrics button,
+  .metrics button + button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 0.8rem;
+    margin: 0;
+    padding: 0.7rem 0 0.7rem 1rem;
+    border-top: 1px solid var(--line);
+    border-left: 5px solid transparent;
+  }
+  .metrics [aria-selected="true"] {
+    border-left-color: var(--ink);
+  }
+  .metrics .value {
+    font-size: 1.3rem;
+  }
+  .metrics .range {
+    grid-column: 1 / -1;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: it must win over every other rule */
+    transition: none !important;
+  }
+}

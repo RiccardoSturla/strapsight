@@ -42,5 +42,5 @@ jobs:
       - run: npm run check
       - name: The TypeScript types match the API
         run: npm run types && git diff --exit-code src/schema.ts
-      - run: npx tsc --noEmit
+      - run: npm run build
       - run: npm test
