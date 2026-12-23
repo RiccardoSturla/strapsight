@@ -1,4 +1,5 @@
-import type { Config, NotCalculable, Report, Settings } from "./types";
+import type { Answer, Backend } from "./backend";
+import type { Config } from "./types";
 
 /** The answer of the server, or an error whose message can be shown as it is. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -13,23 +14,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const fetchConfig = () => request<Config>("/api/config");
+/** The Python server, on this computer or online for the demo. */
+export const server: Backend = {
+  inBrowser: false,
+  config: () => request<Config>("/api/config"),
+  ready: async () => {},
 
-type Answer = Report | NotCalculable;
+  demo: ({ home_zone: _, ...preferences }) =>
+    request<Answer>("/api/demo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(preferences),
+    }),
 
-export function fetchDemo({ home_zone: _, ...preferences }: Settings) {
-  return request<Answer>("/api/demo", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(preferences),
-  });
-}
-
-/** Send the export to Strapsight on this computer. It is sent again for every change of settings. */
-export function analyse(settings: Settings, { file, password }: { file: File; password: string }) {
-  const body = new FormData();
-  body.set("file", file, "export.zip"); // the real name contains the user ID
-  body.set("settings", JSON.stringify(settings));
-  if (password) body.set("password", password);
-  return request<Answer>("/api/analyses", { method: "POST", body });
-}
+  /** Send the export to Strapsight on this computer, again for every change of settings. */
+  analyse(settings, { file, password }) {
+    const body = new FormData();
+    body.set("file", file, "export.zip"); // the real name contains the user ID
+    body.set("settings", JSON.stringify(settings));
+    if (password) body.set("password", password);
+    return request<Answer>("/api/analyses", { method: "POST", body });
+  },
+};

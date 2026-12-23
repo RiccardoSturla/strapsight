@@ -30,8 +30,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Demo */
-        post: operations["demo_api_demo_post"];
+        /** Demo Report */
+        post: operations["demo_report_api_demo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -432,7 +432,7 @@ export interface operations {
             };
         };
     };
-    demo_api_demo_post: {
+    demo_report_api_demo_post: {
         parameters: {
             query?: never;
             header?: never;

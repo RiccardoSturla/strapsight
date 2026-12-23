@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { analyse, fetchConfig, fetchDemo } from "./api";
+import type { Backend } from "./backend";
 import { type Export, ExportPage } from "./pages/ExportPage";
 import { HeartPage } from "./pages/HeartPage";
 import { MethodsPage } from "./pages/MethodsPage";
@@ -26,10 +26,7 @@ const DEFAULTS: Settings = {
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
-const NOTICES = {
-  demo: "Demo with an invented person. No real data is used here.",
-  private: "Private mode. Everything happens on this computer.",
-};
+const DEMO_NOTICE = "Demo with an invented person. No real data is used here.";
 
 /** What is on screen: always one report with the settings and the file it comes from. */
 interface View {
@@ -39,41 +36,53 @@ interface View {
   source: Export | null;
 }
 
-export function App() {
+export function App({ backend }: { backend: Backend }) {
+  const device = backend.inBrowser ? "device" : "computer";
   const [page, goTo] = usePage();
   const [config, setConfig] = useState<Config | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(backend.inBrowser);
   const [editing, setEditing] = useState(false);
   const latest = useRef(0);
 
-  const load = useCallback(async (settings: Settings, source: Export | null) => {
-    const request = ++latest.current; // an older answer must not replace a newer one
-    setBusy(true);
-    setProblem(null);
-    try {
-      const report = await (source ? analyse(settings, source) : fetchDemo(settings));
-      if (request !== latest.current) return false;
-      setView({ report, settings, source });
-      return true;
-    } catch (error) {
-      if (request === latest.current) setProblem((error as Error).message);
-      return false;
-    } finally {
-      if (request === latest.current) setBusy(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (settings: Settings, source: Export | null) => {
+      const request = ++latest.current; // an older answer must not replace a newer one
+      setBusy(true);
+      setProblem(null);
+      try {
+        const report = await (source ? backend.analyse(settings, source) : backend.demo(settings));
+        if (request !== latest.current) return false;
+        setView({ report, settings, source });
+        return true;
+      } catch (error) {
+        if (request === latest.current) setProblem((error as Error).message);
+        return false;
+      } finally {
+        if (request === latest.current) setBusy(false);
+      }
+    },
+    [backend],
+  );
 
   useEffect(() => {
-    fetchConfig().then(
+    backend.config().then(
       (answer) => {
         setConfig(answer);
         if (answer.mode === "private" && !location.hash) goTo("export");
       },
       (error: Error) => setProblem(error.message),
     );
-  }, [goTo]);
+    backend.ready().then(
+      () => setStarting(false),
+      (error: Error) => {
+        setStarting(false);
+        setProblem(error.message);
+      },
+    );
+  }, [backend, goTo]);
 
   // The demo is only computed when somebody wants to see it
   const isReport = page !== "export" && page !== "methods";
@@ -114,15 +123,22 @@ export function App() {
         <p className="wrap">
           {source ? (
             <>
-              Your export. It stays on this computer.{" "}
+              Your export. It stays on this {device}.{" "}
               <button type="button" className="link" onClick={forget}>
                 Close it
               </button>
             </>
+          ) : view || config?.mode !== "private" ? (
+            DEMO_NOTICE
           ) : (
-            NOTICES[view || config?.mode !== "private" ? "demo" : "private"]
+            `Private mode. Everything happens on this ${device}.`
           )}
         </p>
+        {starting && (
+          <p className="wrap" role="status">
+            Getting Python ready. The first time this downloads about 25 MB.
+          </p>
+        )}
       </div>
       <main aria-busy={busy}>
         {problem && (
@@ -147,6 +163,7 @@ export function App() {
         {page === "export" && config && (
           <ExportPage
             config={config}
+            inBrowser={backend.inBrowser}
             settings={settings}
             open={source !== null}
             onOpen={async (chosen, file) => {
@@ -154,7 +171,7 @@ export function App() {
             }}
           />
         )}
-        {page === "methods" && <MethodsPage />}
+        {page === "methods" && <MethodsPage inBrowser={backend.inBrowser} />}
       </main>
       {editing && (
         <SettingsDialog

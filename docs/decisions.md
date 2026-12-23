@@ -36,3 +36,13 @@ The app promises not to keep the export, so its container has a read-only file s
 
 ## A service for each mode
 Private mode could be a variable to set before starting, but the way to set one differs between Windows and the other systems, and a typing mistake would start the demo without saying why. With two services the command is the same everywhere, and a wrong name is an error.
+
+## Python inside the browser for phones
+A phone has neither Python nor Docker, and sending an export to an online server would break the main promise. [Pyodide](https://pyodide.org) runs the same Python code inside the browser, so there is one implementation of every metric. Writing them again in JavaScript would mean two versions to keep equal.
+
+The price is a download of about 25 MB and slower analyses. The compiled libraries have the versions that Pyodide provides, which are older than those of the server, so CI compares the two reports on the same export.
+
+Docker stays the main way on a computer: it depends on no website.
+
+## The page cannot contact other sites
+In the browser version the app comes from a website, so the promise that the export stays on the device must not depend on trust in the libraries. A Content Security Policy blocks every other site. A worker loaded from its own address would not follow the policy of the page, and Python runs in a worker, so the worker is started in a way that inherits it. A test tries to contact another site from both.

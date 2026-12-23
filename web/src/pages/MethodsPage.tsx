@@ -70,7 +70,7 @@ const SOURCES: [string, string][] = [
   ],
 ];
 
-export function MethodsPage() {
+export function MethodsPage({ inBrowser }: { inBrowser: boolean }) {
   return (
     <div className="wrap methods">
       <h1>How the numbers are made, and where your data go</h1>
@@ -78,9 +78,9 @@ export function MethodsPage() {
         <div className="prose">
           <h2>Your data</h2>
           <p>
-            In private mode the export goes from your browser to Strapsight on the same computer. It
-            is read in memory and never written to disk. When you change a setting, the browser
-            sends the file again, because nothing was kept.
+            {inBrowser
+              ? "Strapsight runs inside your browser, and the export is never sent anywhere. It is read in memory and not stored. When you change a setting, the file is read again."
+              : "In private mode the export goes from your browser to Strapsight on the same computer. It is read in memory and never written to disk. When you change a setting, the browser sends the file again, because nothing was kept."}
           </p>
           <p>
             Only the files with sleep, heart rate, activity and workouts are read. The password
@@ -89,7 +89,7 @@ export function MethodsPage() {
           </p>
           <p>
             This covers the app. It cannot protect you from other people or programs on your
-            computer.
+            {inBrowser ? "device" : "computer"}.
           </p>
           <h2>The ranges</h2>
           <p>

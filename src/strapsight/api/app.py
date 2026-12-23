@@ -2,12 +2,9 @@
 
 import logging
 from collections.abc import Awaitable, Callable
-from functools import lru_cache
-from io import BytesIO
 from pathlib import Path
 from traceback import extract_tb
 from typing import Any, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -25,14 +22,10 @@ from strapsight.api.models import (
     Problem,
     ReportOut,
     SettingsIn,
-    to_json,
 )
+from strapsight.api.service import analyse_export, demo, explain
 from strapsight.api.upload import MAX_UPLOAD_BYTES, Upload, read_upload
-from strapsight.ingest.export import ExportError, read_export
-from strapsight.report import Preferences, Report, analyse, make_report
-from strapsight.result import NotCalculable
-from strapsight.synthetic import DEMO_PERSON, make_export
-from strapsight.timeline import Timeline, build_timeline
+from strapsight.ingest.export import ExportError
 
 Mode = Literal["demo", "private"]
 
@@ -89,8 +82,8 @@ def create_app(mode: Mode) -> FastAPI:
         return Config(mode=mode, max_upload_bytes=MAX_UPLOAD_BYTES)
 
     @app.post("/api/demo", response_model=AnalysisOut, responses={422: {"model": Problem}})
-    def demo(preferences: PreferencesIn) -> ReportOut | NotCalculableOut:
-        return to_json(_demo_report(preferences.to_preferences()))
+    def demo_report(preferences: PreferencesIn) -> ReportOut | NotCalculableOut:
+        return demo(preferences)
 
     if mode == "private":
 
@@ -114,27 +107,12 @@ def _analyse_upload(upload: Upload) -> ReportOut | NotCalculableOut:
         settings = SettingsIn.model_validate_json(upload.settings)
     except ValidationError as error:
         raise RequestValidationError(error.errors()) from None
-    tables = read_export(upload.file, upload.password)
-    return to_json(analyse(tables, settings.zone(), settings.to_preferences()))
-
-
-@lru_cache(maxsize=1)
-def _demo_timeline() -> Timeline:
-    archive = BytesIO()
-    make_export(DEMO_PERSON).write_zip(archive)
-    timeline = build_timeline(read_export(archive), ZoneInfo(DEMO_PERSON.home_zone))
-    assert isinstance(timeline, Timeline)
-    return timeline
+    return analyse_export(upload.file, settings, upload.password)
 
 
 def prepare_demo() -> None:
     """Compute the default demo in advance, so that the first visitor does not wait for it."""
-    _demo_report(PreferencesIn().to_preferences())
-
-
-@lru_cache(maxsize=32)
-def _demo_report(preferences: Preferences) -> Report | NotCalculable:
-    return make_report(_demo_timeline(), preferences)
+    demo(PreferencesIn())
 
 
 async def _protect(
@@ -160,11 +138,7 @@ async def _protect(
 async def _explain_invalid_request(request: Request, error: Exception) -> JSONResponse:
     """Say which field is wrong. The standard answer would repeat the value that was sent."""
     assert isinstance(error, RequestValidationError)
-    problems = [
-        f"{'.'.join(str(part) for part in problem['loc'] if part != 'body')}: {problem['msg']}"
-        for problem in error.errors()
-    ]
-    return JSONResponse({"detail": "; ".join(problems)}, status_code=422)
+    return JSONResponse({"detail": explain(error.errors())}, status_code=422)
 
 
 async def _explain_unreadable_export(request: Request, error: Exception) -> JSONResponse:

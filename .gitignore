@@ -15,6 +15,7 @@ dist/
 # Web interface
 node_modules/
 web/openapi.json
+web/dist-browser/
 
 # Local settings and editors
 .env
