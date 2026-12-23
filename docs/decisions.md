@@ -24,3 +24,6 @@ When two nights have different UTC offsets, the clock changed somewhere in betwe
 
 ## Rules that adapt to the export
 Settings and defects may differ between people. The date shift, the time zones and the heart rate interval are therefore measured in each export, and anything unrecognised is reported. Asking the user is the last resort, because most people cannot know how their files are written.
+
+## Sleep needs heart rate
+The strap sometimes records sleep while it charges. Such episodes can be recognised only when heart rate is missing, so sleep with heart rate for less than half of its minutes is left out and counted. Short sleep with plausible heart rate is kept: from the export alone it looks the same as a real nap, and removing it would be a guess.
