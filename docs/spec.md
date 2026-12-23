@@ -1,0 +1,213 @@
+# Strapsight: first version specification
+
+Status: approved on 23 December 2026.
+
+Strapsight reads a Zepp export from an Amazfit Helio Strap and reports sleep and heart rate metrics. Each metric comes with its method, uncertainty and limits. It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
+
+## 1. Scope
+
+**In the first version:** export reading and cleaning, a data quality report, four metrics (sleep regularity, social jet lag, sleep debt, daily heart rate rhythm), a demo with synthetic data, and a private mode that runs on the user's computer.
+
+**Not planned:** a database or user accounts. The app is a small tool that each person runs on their own export, so there is nothing to store.
+
+**Not in the first version:** uploads to a hosted server, other devices, sleep stage analysis, fitness age, forecasts, medical advice.
+
+## 2. Reading the export
+
+| Input | Used for |
+|---|---|
+| `SLEEP_MINUTE` | Sleep and wake, minute by minute (main sleep source) |
+| `SLEEP` | Checking `SLEEP_MINUTE`, and working out the time zone |
+| `HEARTRATE_AUTO` | Heart rate, and whether the strap was worn |
+| `ACTIVITY_MINUTE` | Independent check of sleep dates |
+| `SPORT` | Excluding workouts from the heart rate rhythm |
+
+`USER` is never opened. The remaining files are ignored.
+
+Zepp delivers the export as a password-protected ZIP (AES-256). The app asks for that password and also accepts a ZIP without one. The Python standard library cannot decrypt AES, so the package uses `pyzipper`. The analysis package can also read an extracted folder.
+
+### 2.1 Date shift in `SLEEP_MINUTE`
+In the export examined so far, `SLEEP_MINUTE` is dated one day late. Once it is moved back, almost every night matches `SLEEP` to the minute in every stage. Steps recorded during sleep nearly disappear, which confirms that `SLEEP` has the right date.
+
+One export cannot show whether this always happens, so the shift is measured each time:
+
+1. For each shift from -2 to +2 days, count the nights whose stage totals match `SLEEP` exactly.
+2. Accept the best shift only if at least 90% of nights match.
+3. Check it against steps: the accepted shift must also give the fewest minutes with steps during sleep.
+4. Show the shift in the quality report. If no shift passes, sleep metrics are "not calculable".
+
+The `hr` column of `SLEEP_MINUTE` is ignored, because it holds the heart rate of the wrong day. Heart rate always comes from `HEARTRATE_AUTO`.
+
+### 2.2 Time zones
+`SLEEP` is in UTC and the minute files are in local time without a zone. After the date fix, the difference between them gives the UTC offset of each night.
+
+- An offset is accepted if sleep start and end agree within 2 minutes. If only one end gives a plausible offset, it is used and the night is flagged.
+- Between two nights with the same offset, that offset applies. Between two nights with different offsets, the time is ambiguous and its minutes are treated as unknown.
+- The user sets a home time zone. A night is "away" when its offset differs from the one expected at home on that date.
+- Clock changes are not fully understood yet, including rows labelled `24:00`-`24:59`. Affected days are flagged, and never corrected silently.
+
+### 2.3 Nights and minute states
+- Sleep minutes separated by gaps of up to 30 minutes form one episode. A night is the longest episode of at least 180 minutes, assigned to the date of waking up.
+- Every minute has one of three states:
+
+| State | Rule |
+|---|---|
+| Asleep | `SLEEP_MINUTE` reports a sleep stage |
+| Awake | `SLEEP_MINUTE` reports `WAKE`, or there is no sleep record but there is a heart rate |
+| Unknown | Neither file has a record: the strap was probably charging or not worn |
+
+Unknown never counts as awake.
+
+## 3. Metrics
+
+Thresholds marked † are design choices of this project, not values from the literature. They are named constants in the code.
+
+**Uncertainty.** Consecutive days are not independent, so intervals come from a moving block bootstrap: 7-day blocks†, 1,000 resamples, 95% percentile interval, fixed seed. They cover day-to-day variation only, not the measurement error of the strap.
+
+**Away nights** are excluded from headline values and shown separately in charts.
+
+### 3.1 Sleep regularity
+How likely the user is to be in the same state, asleep or awake, at the same time on consecutive days.
+
+```
+SRI = 200 × (p − 1/2)
+p   = share of minute pairs 24 h apart that have the same state
+```
+
+100 means identical days. The scale goes down to −100.
+
+**Missing data.** Only pairs with two known states count. Missing minutes are not spread evenly: the strap is often charged at the same time of day, usually while awake. To limit this bias, `p` is computed for each of the 1,440 minutes of the day and then averaged. With complete data this equals the published formula.
+
+- **Minimum data†:** 14 day pairs with at least 80% known minutes, and data at every minute of the day.
+- **Shown:** the value with its interval, and a 28-day rolling trend.
+- **Limits:** quiet wakefulness can be recorded as sleep. A random sleeper scores 0 only if they sleep half of the time. No "good" or "bad" label is given.
+- **Source:** Phillips et al. 2017 [1].
+
+### 3.2 Social jet lag
+How much later the user sleeps on free days than on workdays.
+
+```
+SJL      = MSF − MSW
+MSF, MSW = mean midpoint of sleep on free days and on workdays
+midpoint = start + (end − start) / 2, local time
+```
+
+The sign is kept: positive means later on free days. A night belongs to the day on which it ends. Free days default to Saturday and Sunday. The user can change the weekdays and add date ranges such as holidays.
+
+- **Minimum data†:** 8 free nights and 20 work nights.
+- **Shown:** the difference with its interval, and the distribution of midpoints in both groups.
+- **Limits:** the original definition assumes no alarm clock on free days, which the export cannot tell. Irregular shifts make the metric unsuitable. The difference also partly reflects catching up on sleep.
+- **Sources:** concept from Wittmann et al. 2006 [2]; formula from Roenneberg et al. 2019 [3].
+
+### 3.3 Sleep debt
+How far recent sleep is from a target chosen by the user.
+
+```
+shortfall per night = target − mean sleep per day, over valid days in the last 14
+sleep debt          = shortfall per night × number of valid days
+```
+
+Sleep includes all episodes assigned to that day, naps included. Longer nights offset shorter ones. A negative result is shown as a surplus.
+
+- **Target:** a visible setting, 8 hours by default. The result is always shown for 7, 8 and 9 hours too, because the target matters more than any other source of uncertainty.
+- **Minimum data†:** 11 valid days out of 14. A missing night is missing, never zero hours.
+- **Limits:** the export cannot reveal how much sleep a person needs, and needs differ between people [4]. Whether extra sleep fully repays lost sleep is an assumption.
+- **Sources:** we found no original paper that defines this exact sum, so it is presented as a simple indicator and not as a validated measure. A 14-day window matches the length of the experiment in Van Dongen et al. 2003 [5], which estimated a limit of 15.84 hours awake per day, or about 8.2 hours of sleep. The consensus recommendation for adults is 7 hours or more [6].
+
+### 3.4 Daily heart rate rhythm
+The average level, size and timing of the daily heart rate cycle.
+
+```
+y(t) = M + A cos(2πt/24 + φ) + e(t)
+     = M + βx + γz + e(t),   x = cos(2πt/24),  z = sin(2πt/24)
+A = √(β² + γ²)      φ = atan2(−γ, β)      peak time = −φ × 24 / 2π  (mod 24)
+```
+
+Heart rate is averaged into 15-minute bins and the model is fitted to each day by least squares. `M`, `β` and `γ` are averaged across days, and amplitude and peak time come from those averages. This adapts the published population-mean method, using days in place of people.
+
+Minutes inside a workout and in the following 60 minutes† are excluded from the main result. The result with workouts included is shown next to it.
+
+- **Minimum data†:** a day needs 80% of its bins and no gap over 3 hours; the metric needs 14 such days.
+- **Shown:** mean level, amplitude and peak time with intervals, and the fitted curve over the observed average day. The curve makes a poor fit visible.
+- **Limits:** a single cosine is a rough shape for heart rate. Activity, meals and sleep drive the curve, so it does not measure the body clock. Minute data have correlated residuals, which would make standard intervals too narrow [7]; this is why the bootstrap works on whole days.
+- **Source:** Cornelissen 2014 [7].
+
+### 3.5 Not calculable
+Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
+
+## 4. Screens
+
+1. **Start.** Active mode, what the app does, and either "Explore the demo" or the file upload. Private mode explains that the file stays on the computer.
+2. **Data quality.** Period covered, wear time per day, date shift found, time zones and away nights, excluded days and why.
+3. **Sleep.** Regularity, social jet lag and sleep debt, above a chart of every night.
+4. **Heart rate.** Daily rhythm with and without workouts.
+5. **Methods and privacy.** Formulas, sources, limits, and the path the data take.
+
+A settings panel holds home time zone, free days, sleep target and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
+
+## 5. Architecture
+
+```
+strapsight/
+  src/strapsight/
+    ingest/        find and parse files, date shift, time zones
+    timeline.py    minute states, nights
+    quality.py     data quality report
+    metrics/       one module per metric, plus the shared bootstrap
+    synthetic/     synthetic export generator
+    report.py      runs everything and returns one result object
+    api/           FastAPI layer
+  tests/
+  web/             React + TypeScript
+  docs/            methods, privacy, decisions
+  .github/workflows/
+  Dockerfile  compose.yaml  pyproject.toml  uv.lock
+```
+
+- The analysis package does not depend on the API and can be used from a notebook.
+- One container serves both the API and the built interface. Python 3.14, pandas, NumPy and pyzipper.
+
+| Endpoint | Demo | Private |
+|---|---|---|
+| `GET /api/config` | Active mode | Active mode |
+| `GET /api/demo` | Report on synthetic data | Report on synthetic data |
+| `POST /api/analyses` | Not registered | Report on the uploaded ZIP |
+
+Private mode needs an explicit setting. If it is missing or invalid, the app starts in demo mode.
+
+### Privacy guarantees, each covered by a test
+- The upload is processed in memory. Nothing is stored; changing a setting sends the file again from the browser.
+- The ZIP password is used once to open the file. It is never stored or logged.
+- The app is published on `127.0.0.1` only and rejects requests for other host names.
+- The page loads nothing from other servers, enforced by a Content Security Policy.
+- Logs and errors contain no values, file names, settings, passwords or user IDs.
+- Uploads are checked for compressed and decompressed size, internal paths and expected files.
+
+These guarantees cover the app, not the computer or browser it runs on.
+
+## 6. Synthetic data
+
+The generator starts from invented parameters and a fixed seed. It writes files with the same structure and defects as a real export: byte order mark, escaped quotes, mixed time zones, the one-day shift, the wrong `hr` column, nights across midnight, `24:xx` rows, gaps, and one trip across time zones. Known true values let the tests check what the metrics recover.
+
+## 7. Key tests
+
+| Area | Check |
+|---|---|
+| Date shift | Finds shifts of 0 and +1 days; refuses when files do not match |
+| Time zones | Recovers the offsets of a simulated trip; marks the transition as unknown |
+| Regularity | Identical days give 100; alternating 24 h asleep and awake gives −100; equals the published formula on complete data; evening gaps do not bias it beyond a stated tolerance |
+| Social jet lag | Recovers a known shift; handles midpoints on both sides of midnight |
+| Sleep debt | Missing nights are never counted as zero |
+| Heart rate | Recovers known level, amplitude and peak time, including peaks near midnight |
+| Intervals | Cover the true value at roughly the stated rate in simulation |
+| Modes | Demo rejects uploads at the API level; a wrong configuration starts the demo |
+
+## 8. References
+
+1. Phillips AJK et al. (2017). Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing. *Scientific Reports*. PMC5468315. Formula checked in the full text.
+2. Wittmann M et al. (2006). Social jetlag: misalignment of biological and social time. *Chronobiology International*. doi:10.1080/07420520500545979. Abstract only.
+3. Roenneberg T et al. (2019). Chronotype and social jetlag: a (self-)critical review. *Biology* 8(3):54. doi:10.3390/biology8030054. Formula checked in the article.
+4. Kitamura S et al. (2016). Estimating individual optimal sleep duration and potential sleep debt. *Scientific Reports*. doi:10.1038/srep35812. Abstract only.
+5. Van Dongen HPA et al. (2003). The cumulative cost of additional wakefulness. *Sleep*. doi:10.1093/sleep/26.2.117. Abstract only.
+6. Watson NF et al. (2015). Recommended amount of sleep for a healthy adult. *Sleep* 38(6):843-844. doi:10.5665/sleep.4716. Checked in the full text.
+7. Cornelissen G (2014). Cosinor-based rhythmometry. *Theoretical Biology and Medical Modelling*. doi:10.1186/1742-4682-11-16. Formula checked in the full text.
