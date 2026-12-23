@@ -1,0 +1,80 @@
+"""One report with everything the app shows."""
+
+from dataclasses import dataclass, field
+from datetime import date
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
+from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
+from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt, sleep_debt
+from strapsight.metrics.social_jet_lag import FreeDays, SocialJetLag, social_jet_lag
+from strapsight.quality import QualityReport, assess_quality
+from strapsight.result import NotCalculable
+from strapsight.timeline import Timeline, build_timeline
+
+
+@dataclass(frozen=True)
+class Preferences:
+    """What the user can choose. No export contains it."""
+
+    free_days: FreeDays = field(default_factory=FreeDays)
+    sleep_target: float = DEFAULT_TARGET_HOURS
+    """Hours per day."""
+    first_day: date | None = None
+    """Start of the period to analyse. The whole recording if missing."""
+    last_day: date | None = None
+
+
+@dataclass(frozen=True)
+class Report:
+    """The quality of the data and the metrics, each with a result or a reason."""
+
+    quality: QualityReport
+    nights: pd.DataFrame
+    """One row per night, by date of waking up: `start` and `end` in local time, and `away`."""
+    regularity: SleepRegularity | NotCalculable
+    social_jet_lag: SocialJetLag | NotCalculable
+    sleep_debt: SleepDebt | NotCalculable
+    rhythm: HeartRateRhythm | NotCalculable
+    rhythm_with_workouts: HeartRateRhythm | NotCalculable
+
+
+def analyse(
+    tables: dict[str, pd.DataFrame], home_zone: ZoneInfo, preferences: Preferences | None = None
+) -> Report | NotCalculable:
+    """Turn the tables of an export into a report."""
+    timeline = build_timeline(tables, home_zone)
+    if isinstance(timeline, NotCalculable):
+        return timeline
+    return make_report(timeline, preferences)
+
+
+def make_report(
+    timeline: Timeline, preferences: Preferences | None = None
+) -> Report | NotCalculable:
+    """Run every metric on a timeline, or on the chosen part of it."""
+    chosen = preferences or Preferences()
+    if chosen.first_day or chosen.last_day:
+        timeline = timeline.between(chosen.first_day or date.min, chosen.last_day or date.max)
+    if timeline.nights.empty:
+        return NotCalculable("no night was recorded in this period")
+
+    offset = pd.to_timedelta(timeline.nights["utc_offset"], unit="min")
+    nights = pd.DataFrame(
+        {
+            "start": timeline.nights["start"].dt.tz_localize(None) + offset,
+            "end": timeline.nights["end"].dt.tz_localize(None) + offset,
+            "away": timeline.nights["away"],
+        }
+    )
+    return Report(
+        quality=assess_quality(timeline),
+        nights=nights,
+        regularity=sleep_regularity(timeline),
+        social_jet_lag=social_jet_lag(timeline, chosen.free_days),
+        sleep_debt=sleep_debt(timeline, chosen.sleep_target),
+        rhythm=heart_rate_rhythm(timeline),
+        rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
+    )

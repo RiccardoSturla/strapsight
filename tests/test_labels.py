@@ -14,8 +14,22 @@ def test_label_after_24_falls_on_the_next_day() -> None:
     ]
 
 
-@pytest.mark.parametrize(("date", "time"), [("26/10/2025", "10:00"), ("2025-10-26", "ten")])
-def test_unknown_format_is_explained_without_values(date: str, time: str) -> None:
+def test_repeated_labels_keep_their_rows() -> None:
+    table = pd.DataFrame(
+        {"date": ["2025-10-27", "2025-10-26", "2025-10-27"], "time": ["08:00", "08:00", "07:30"]},
+        index=[5, 3, 9],
+    )
+    labels = parse_labels(table)
+
+    assert labels.index.tolist() == [5, 3, 9]
+    assert labels[3] == pd.Timestamp("2025-10-26 08:00")
+    assert labels[9] == pd.Timestamp("2025-10-27 07:30")
+
+
+@pytest.mark.parametrize(
+    ("date", "time"), [("26/10/2025", "10:00"), ("2025-10-26", "ten"), ("2025-10-26", None)]
+)
+def test_unknown_format_is_explained_without_values(date: str, time: str | None) -> None:
     with pytest.raises(ExportError, match="unknown format") as error:
         parse_labels(pd.DataFrame({"date": [date], "time": [time]}))
 
