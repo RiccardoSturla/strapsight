@@ -383,7 +383,7 @@ export interface components {
         };
         /**
          * ZoneOut
-         * @description Consecutive nights with the same UTC offset, in minutes.
+         * @description Consecutive nights with the same time difference from home, in minutes.
          */
         ZoneOut: {
             /**
@@ -398,8 +398,8 @@ export interface components {
             last_night: string;
             /** Nights */
             nights: number;
-            /** Utc Offset */
-            utc_offset: number;
+            /** From Home */
+            from_home: number;
             /** Away */
             away: boolean;
         };

@@ -29,13 +29,6 @@ export function between(low: number, high: number, positive: string, negative: s
   return `Between ${signed(low, positive, negative)} and ${signed(high, positive, negative)}`;
 }
 
-/** An offset in minutes, such as "UTC+5:30". */
-export function utcOffset(minutes: number): string {
-  const size = Math.abs(minutes);
-  const rest = size % 60 ? `:${two(size % 60)}` : "";
-  return `UTC${minutes < 0 ? "−" : "+"}${Math.floor(size / 60)}${rest}`;
-}
-
 type DateStyle = "short" | "long" | "month" | "dayMonth" | "weekday";
 const STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { day: "numeric", month: "short", year: "numeric" },

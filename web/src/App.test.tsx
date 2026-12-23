@@ -126,7 +126,8 @@ it("says which days are incomplete and why", async () => {
   await open("Data quality");
   await screen.findByRole("heading", { name: "20 of 21 days have enough data" });
   expect(screen.getByRole("row", { name: /4 Sept 2025 12 h strap charging/ })).toBeTruthy();
-  expect(screen.getByRole("row", { name: /UTC−3:30, away/ })).toBeTruthy();
+  expect(screen.getAllByRole("row", { name: /home/ })).toHaveLength(1);
+  expect(screen.getByRole("row", { name: /2 5 h 30 min behind home/ })).toBeTruthy();
 });
 
 it("has no place to choose a file in the demo", async () => {

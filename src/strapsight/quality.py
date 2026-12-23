@@ -14,13 +14,16 @@ MIN_KNOWN_SHARE = 0.8
 
 @dataclass(frozen=True)
 class ZonePeriod:
-    """Consecutive nights with the same UTC offset."""
+    """Consecutive nights with the same time difference from home.
+
+    A clock change at home is not a new period: only a trip is.
+    """
 
     first_night: date
     last_night: date
     nights: int
-    utc_offset: int
-    """In minutes."""
+    from_home: int
+    """Minutes ahead of the time at home, negative if behind."""
     away: bool
 
 
@@ -82,13 +85,13 @@ def assess_quality(timeline: Timeline) -> QualityReport:
 
 
 def _zone_periods(nights: pd.DataFrame) -> list[ZonePeriod]:
-    changed = nights[["utc_offset", "away"]].astype("int64").diff().fillna(0).ne(0).any(axis=1)
+    changed = nights["from_home"].diff().fillna(0).ne(0)
     return [
         ZonePeriod(
             first_night=group.index[0].date(),
             last_night=group.index[-1].date(),
             nights=len(group),
-            utc_offset=int(group["utc_offset"].iloc[0]),
+            from_home=int(group["from_home"].iloc[0]),
             away=bool(group["away"].iloc[0]),
         )
         for _, group in nights.groupby(changed.cumsum())

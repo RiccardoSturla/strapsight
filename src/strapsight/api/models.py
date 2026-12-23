@@ -193,12 +193,12 @@ class DayOut(BaseModel):
 
 
 class ZoneOut(BaseModel):
-    """Consecutive nights with the same UTC offset, in minutes."""
+    """Consecutive nights with the same time difference from home, in minutes."""
 
     first_night: date
     last_night: date
     nights: int
-    utc_offset: int
+    from_home: int
     away: bool
 
 
