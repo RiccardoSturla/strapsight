@@ -481,6 +481,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyzipper" },
+    { name = "tzdata" },
 ]
 
 [package.dev-dependencies]
@@ -497,6 +498,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyzipper", specifier = ">=0.4.0" },
+    { name = "tzdata", specifier = ">=2026.6" },
 ]
 
 [package.metadata.requires-dev]

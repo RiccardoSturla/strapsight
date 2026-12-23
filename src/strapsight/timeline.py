@@ -1,0 +1,273 @@
+"""One consistent timeline: nights, time zones and the state of every minute."""
+
+from dataclasses import dataclass, replace
+from itertools import pairwise
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+
+from strapsight.ingest.dates import DateShift, find_date_shift, nights_with_sleep
+from strapsight.ingest.labels import find_episodes, parse_labels, parse_sleep_minutes
+from strapsight.result import NotCalculable
+
+MINUTE = pd.Timedelta(minutes=1)
+MIN_NIGHT_MINUTES = 180
+MAX_RECORDING_INTERVAL = 30
+"""Heart rate can be recorded less than once a minute. Beyond this, wear is not inferred."""
+OFFSET_STEP_MINUTES = 15
+"""All time zones in use are a multiple of 15 minutes from UTC."""
+OFFSET_TOLERANCE_MINUTES = 2
+OFFSET_RANGE_MINUTES = (-12 * 60, 14 * 60)
+EDGE = pd.Timedelta(days=366)
+"""Longer than any gap between the first or last night and the end of the recording."""
+
+
+@dataclass(frozen=True)
+class Timeline:
+    """The cleaned data that all metrics start from."""
+
+    minutes: pd.DataFrame
+    """One row per UTC minute.
+
+    - `state`: "asleep", "awake" or "unknown". Unknown never means awake.
+    - `heart_rate`: missing when nothing was recorded, or its exact time is not known.
+    - `utc_offset`: minutes to add for local time, missing while the time zone is not known.
+    """
+
+    nights: pd.DataFrame
+    """One row per night, indexed by the local date of waking up.
+
+    - `start`, `end`: UTC, end exclusive.
+    - `utc_offset`: in minutes, constant during the night.
+    - `one_sided`: only one end of the night gave a plausible offset.
+    - `away`: the offset differs from the one at home.
+    """
+
+    date_shift: DateShift
+    unplaced_nights: int
+    """Nights left out because their time zone could not be determined."""
+    recording_interval: int
+    """Usual minutes between two heart rate records."""
+
+
+@dataclass(frozen=True)
+class _Stay:
+    """A period with one UTC offset, in UTC with the end excluded."""
+
+    start: pd.Timestamp
+    end: pd.Timestamp
+    offset: pd.Timedelta
+
+
+@dataclass(frozen=True)
+class _Records:
+    """What the strap recorded, by local time label."""
+
+    stage: pd.Series[str]
+    heart_rate: pd.Series[float]
+    worn: pd.DatetimeIndex
+    """Minutes covered by a heart rate record, given the recording interval."""
+
+
+def build_timeline(
+    tables: dict[str, pd.DataFrame], home_zone: ZoneInfo
+) -> Timeline | NotCalculable:
+    """Correct the dates, work out the time zones and give every minute a state."""
+    shift = find_date_shift(tables)
+    if isinstance(shift, NotCalculable):
+        return shift
+
+    sleep = parse_sleep_minutes(tables["SLEEP_MINUTE"])
+    sleep["label"] -= pd.Timedelta(days=shift.days)
+    nights, unplaced = _find_nights(sleep, tables["SLEEP"], home_zone)
+    if nights.empty:
+        return NotCalculable("no night has a recognisable time zone")
+
+    table = tables["HEARTRATE_AUTO"]
+    clock_change = table["date"].isin(table.loc[table["time"] >= "24", "date"])
+    heart_rate = _by_label(table[~clock_change])
+    interval = _recording_interval(heart_rate)
+    records = _Records(
+        stage=sleep.drop_duplicates("label").set_index("label")["stage"],
+        heart_rate=heart_rate,
+        worn=_covered(heart_rate, interval),
+    )
+    minutes = _combine(records, _find_stays(nights))
+    _add_clock_change_days(minutes, table[clock_change], nights, interval)
+    return Timeline(minutes, nights, shift, unplaced, interval)
+
+
+def _find_nights(
+    sleep_minutes: pd.DataFrame, sleep: pd.DataFrame, home_zone: ZoneInfo
+) -> tuple[pd.DataFrame, int]:
+    """Pair the longest episode of each date with SLEEP, whose times are in UTC."""
+    episodes = find_episodes(sleep_minutes)
+    episodes = episodes[episodes["length"] >= MIN_NIGHT_MINUTES]
+    episodes["date"] = (episodes["end"] - MINUTE).dt.normalize()
+    longest = episodes.sort_values("length").drop_duplicates("date", keep="last")
+
+    utc = nights_with_sleep(sleep)
+    utc = pd.DataFrame(
+        {
+            "date": pd.to_datetime(utc["date"]),
+            "utc_start": pd.to_datetime(utc["start"], utc=True).dt.tz_localize(None),
+            "utc_end": pd.to_datetime(utc["stop"], utc=True).dt.tz_localize(None),
+        }
+    )
+    nights = longest.merge(utc, on="date", how="left").set_index("date").sort_index()
+    at_start = _plausible_offset(nights["start"] - nights["utc_start"])
+    at_end = _plausible_offset(nights["end"] - nights["utc_end"])
+    offset = at_start.fillna(at_end).where(at_start.isna() | at_end.isna() | (at_start == at_end))
+
+    placed = offset.notna()
+    nights = nights[placed]
+    minutes = offset[placed].astype("int64")
+    to_utc = pd.to_timedelta(minutes, unit="min")
+    start = (nights["start"] - to_utc).dt.tz_localize("UTC")
+    home_offset = (
+        start.dt.tz_convert(home_zone).dt.tz_localize(None) - start.dt.tz_localize(None)
+    ) // MINUTE
+    result = pd.DataFrame(
+        {
+            "start": start,
+            "end": (nights["end"] - to_utc).dt.tz_localize("UTC"),
+            "utc_offset": minutes,
+            "one_sided": at_start[placed].isna() | at_end[placed].isna(),
+            "away": minutes != home_offset,
+        }
+    )
+    return result, int((~placed).sum())
+
+
+def _plausible_offset(difference: pd.Series[pd.Timedelta]) -> pd.Series[float]:
+    """Round to a possible UTC offset in minutes, or missing if nothing is close enough."""
+    minutes = difference / MINUTE
+    rounded = (minutes / OFFSET_STEP_MINUTES).round() * OFFSET_STEP_MINUTES
+    close = (minutes - rounded).abs() <= OFFSET_TOLERANCE_MINUTES
+    return rounded.where(close & rounded.between(*OFFSET_RANGE_MINUTES))
+
+
+def _find_stays(nights: pd.DataFrame) -> list[_Stay]:
+    """Merge consecutive nights with the same offset into stays.
+
+    The time between two stays belongs to neither: the clock changed at an unknown moment.
+    The first and last stay extend to the ends of the recording.
+    """
+    changes = (nights["utc_offset"].diff().fillna(0) != 0).cumsum()
+    stays = [
+        _Stay(
+            group["start"].min(),
+            group["end"].max(),
+            pd.Timedelta(minutes=group["utc_offset"].iloc[0]),
+        )
+        for _, group in nights.groupby(changes)
+    ]
+    stays[0] = replace(stays[0], start=stays[0].start - EDGE)
+    stays[-1] = replace(stays[-1], end=stays[-1].end + EDGE)
+    return stays
+
+
+def _by_label(table: pd.DataFrame) -> pd.Series[float]:
+    """Return heart rate indexed by local time label."""
+    rate = pd.Series(
+        table["heartRate"].to_numpy(dtype="float64"), index=pd.DatetimeIndex(parse_labels(table))
+    )
+    return rate[~rate.index.duplicated()].sort_index()
+
+
+def _recording_interval(heart_rate: pd.Series[float]) -> int:
+    """Return the usual minutes between two heart rate records."""
+    if len(heart_rate) < 2:
+        return 1
+    usual = heart_rate.index.to_series().diff().median() / MINUTE
+    return int(min(max(usual, 1), MAX_RECORDING_INTERVAL))
+
+
+def _covered(heart_rate: pd.Series[float], interval: int) -> pd.DatetimeIndex:
+    """Return the minutes from each record up to the next expected one."""
+    records = pd.DatetimeIndex(heart_rate.index)
+    covered = records
+    for minute in range(1, interval):
+        covered = covered.union(records + minute * MINUTE)
+    return covered
+
+
+def _combine(records: _Records, stays: list[_Stay]) -> pd.DataFrame:
+    """Return every minute between the first and last record, with its state."""
+    labels = pd.DatetimeIndex(records.stage.index).union(records.worn)
+    index = pd.date_range(
+        labels.min() - stays[0].offset,
+        labels.max() - stays[-1].offset,
+        freq="min",
+        tz="UTC",
+        name="utc",
+    )
+    states = pd.CategoricalDtype(["asleep", "awake", "unknown"])
+    minutes = pd.DataFrame(
+        {
+            "state": pd.Series("unknown", index=index, dtype=states),
+            "heart_rate": np.nan,
+            "utc_offset": np.nan,
+        }
+    )
+    for stay in stays:
+        inside = index[(index >= stay.start) & (index < stay.end)]
+        minutes.loc[inside, "state"] = _read_states(inside, records, stay.offset)
+        rate = records.heart_rate.reindex(inside.tz_localize(None) + stay.offset)
+        minutes.loc[inside, "heart_rate"] = rate.to_numpy()
+        minutes.loc[inside, "utc_offset"] = stay.offset / MINUTE
+    for before, after in pairwise(stays):
+        between = index[(index >= before.end) & (index < after.start)]
+        minutes.loc[between, "state"] = _agreed_states(between, records, before, after)
+    return minutes
+
+
+def _read_states(
+    index: pd.DatetimeIndex, records: _Records, offset: pd.Timedelta
+) -> NDArray[np.str_]:
+    """Return the state of UTC minutes, if local time had this offset."""
+    labels = index.tz_localize(None) + offset
+    stage = records.stage.reindex(labels)
+    asleep = (stage.notna() & (stage != "WAKE")).to_numpy()
+    awake = (stage == "WAKE").to_numpy() | labels.isin(records.worn)
+    return np.select([asleep, awake], ["asleep", "awake"], "unknown")
+
+
+def _agreed_states(
+    index: pd.DatetimeIndex, records: _Records, before: _Stay, after: _Stay
+) -> NDArray[np.str_]:
+    """Return the state of minutes while the clock changed at an unknown moment.
+
+    Each minute is read with every offset from the old to the new one, so that stopovers are
+    covered too. It has a state only if all readings give the same one.
+    """
+    low, high = sorted((before.offset, after.offset))
+    offsets = [*pd.timedelta_range(low, high, freq="h"), high]
+    readings = np.array([_read_states(index, records, offset) for offset in offsets])
+    return np.where((readings == readings[0]).all(axis=0), readings[0], "unknown")
+
+
+def _add_clock_change_days(
+    minutes: pd.DataFrame, table: pd.DataFrame, nights: pd.DataFrame, interval: int
+) -> None:
+    """Place the heart rate of days with 24:xx labels, changing `minutes`.
+
+    When clocks go back, heart rate counts the minutes from midnight. The offset at midnight,
+    which is the one of the night before, therefore holds for the whole day.
+    """
+    for day, rows in table.groupby("date"):
+        earlier = nights.loc[: pd.Timestamp(str(day)), "utc_offset"]
+        if earlier.empty:
+            continue
+        rate = _by_label(rows)
+        offset = pd.Timedelta(minutes=int(earlier.iloc[-1]))
+        rate.index = pd.DatetimeIndex(rate.index).tz_localize("UTC") - offset
+
+        covered = _covered(rate, interval)
+        covered = covered[covered.isin(minutes.index)]
+        unknown = covered[(minutes.loc[covered, "state"] == "unknown").to_numpy()]
+        minutes.loc[unknown, "state"] = "awake"
+        rate = rate[rate.index.isin(minutes.index)]
+        minutes.loc[rate.index, "heart_rate"] = rate
