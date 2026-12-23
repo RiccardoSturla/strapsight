@@ -1,0 +1,22 @@
+# Health data: a real export must never be committed
+*.csv
+*.zip
+[0-9]*_[0-9]*/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Web interface
+node_modules/
+
+# Local settings and editors
+.env
+.vscode/
+.idea/
+.DS_Store
