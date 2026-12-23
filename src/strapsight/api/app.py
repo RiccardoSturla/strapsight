@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
 
 from strapsight.api.models import (
     AnalysisOut,
@@ -34,6 +35,9 @@ from strapsight.synthetic import DEMO_PERSON, make_export
 from strapsight.timeline import Timeline, build_timeline
 
 Mode = Literal["demo", "private"]
+
+WEB_FOLDER = Path(__file__).parents[3] / "web" / "dist"
+"""The built interface. Without it only the API is served."""
 
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 SECURITY_HEADERS = {
@@ -100,6 +104,8 @@ def create_app(mode: Mode) -> FastAPI:
             async with read_upload(request) as upload:
                 return await run_in_threadpool(_analyse_upload, upload)
 
+    if WEB_FOLDER.is_dir():
+        app.mount("/", StaticFiles(directory=WEB_FOLDER, html=True))
     return app
 
 
