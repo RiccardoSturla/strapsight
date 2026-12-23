@@ -1,0 +1,27 @@
+# docker compose up             the demo, with synthetic data only
+# docker compose up private     the same app, which can also open a real export
+
+x-app: &app
+  build: .
+  image: strapsight
+  # Only this computer can reach the app
+  ports: ["127.0.0.1:${STRAPSIGHT_PORT:-8000}:${STRAPSIGHT_PORT:-8000}"]
+  # The app never needs to write a file, so here it cannot
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+
+services:
+  demo:
+    <<: *app
+    environment: &environment
+      STRAPSIGHT_MODE: demo
+      STRAPSIGHT_PORT: ${STRAPSIGHT_PORT:-8000}
+
+  private:
+    <<: *app
+    profiles: [private]
+    environment:
+      <<: *environment
+      STRAPSIGHT_MODE: private
