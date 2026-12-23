@@ -38,6 +38,8 @@ class Person:
     heart_rate_amplitude: float = 9.0
     heart_rate_peak_hour: float = 15.5
     heart_rate_noise_sd: float = 4.0
+    heart_rate_interval: int = 1
+    """Minutes between two heart rate records, a setting users can change."""
 
     missing_night_share: float = 0.03
     """Share of nights without the strap."""

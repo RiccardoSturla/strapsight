@@ -1,6 +1,5 @@
 from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
-from io import BytesIO
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -10,26 +9,10 @@ import pytest
 
 from strapsight.ingest.export import read_export
 from strapsight.synthetic import Night, Person, SyntheticExport, Trip, make_export
+from tests.conftest import read
 
 AUTUMN_CHANGE = "2025-10-26"
 SPRING_CHANGE = "2025-03-30"
-
-
-@pytest.fixture(scope="module")
-def export() -> SyntheticExport:
-    return make_export()
-
-
-@pytest.fixture(scope="module")
-def tables(export: SyntheticExport) -> dict[str, pd.DataFrame]:
-    return read(export)
-
-
-def read(export: SyntheticExport) -> dict[str, pd.DataFrame]:
-    buffer = BytesIO()
-    export.write_zip(buffer, "secret")
-    buffer.seek(0)
-    return read_export(buffer, "secret")
 
 
 def file_text(export: SyntheticExport, table: str) -> str:
@@ -138,8 +121,19 @@ def test_spring_clock_change_skips_an_hour_in_the_morning() -> None:
     heart_rate = read(make_export(person))["HEARTRATE_AUTO"]
     hours = heart_rate.loc[heart_rate["date"] == SPRING_CHANGE, "time"].str[:2]
 
-    assert sorted(set(range(24)) - set(hours.astype(int))) == [8]
+    assert sorted(set(range(24)) - set(hours.astype(int))) == [11]
     assert len(hours) == 23 * 60
+
+
+def test_sleep_file_uses_the_new_time_on_the_evening_of_the_autumn_change(
+    export: SyntheticExport, tables: dict[str, pd.DataFrame]
+) -> None:
+    night = next(n for n in export.nights if n.wake_date == date(2025, 10, 27))
+    expected = written_minutes(night, export.person.home_zone, shift_days=1)
+
+    assert night.recorded
+    assert len(expected.merge(tables["SLEEP_MINUTE"])) == len(expected)
+    assert (tables["SLEEP_MINUTE"]["time"] < "24").all()
 
 
 def test_minute_labels_are_unique(tables: dict[str, pd.DataFrame]) -> None:

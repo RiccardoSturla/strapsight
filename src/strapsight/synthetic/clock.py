@@ -1,4 +1,4 @@
-"""Local time labels as they appear in the minute files of an export."""
+"""Local time labels as they appear in the heart rate and step files of an export."""
 
 from datetime import UTC, date, datetime, time, timedelta
 
@@ -6,17 +6,16 @@ import pandas as pd
 
 from strapsight.synthetic.person import TRAVEL_TIME, Person
 
-SPRING_SYNC_HOUR = 8
+SPRING_SYNC_HOUR = 11
 
 
 def local_labels(person: Person) -> pd.DataFrame:
     """Return the `date` and `time` text of every recorded minute, indexed by UTC minute.
 
-    The labels copy two oddities seen in a real export. Their cause is not known, so this is an
-    imitation of the output and not a model of the device:
+    The labels copy what a real export shows around clock changes:
 
-    - when clocks go back, the extra hour is written as 24:00-24:59 at the end of the day;
-    - when clocks go forward, the labels skip an hour in the morning instead of at night.
+    - when clocks go back, minutes are counted from midnight, so the day ends with 24:00-24:59;
+    - when clocks go forward, the old time is kept until the morning, then an hour is skipped.
 
     When the person travels west the local clock repeats some hours. An export holds one row per
     label, so the later minute wins.

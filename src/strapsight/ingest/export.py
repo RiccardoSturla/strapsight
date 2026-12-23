@@ -27,6 +27,9 @@ TABLES: dict[str, dict[str, str]] = {
     "SPORT": {"type": "int64", "startTime": "str", "sportTime(s)": "int64"},
 }
 
+OPTIONAL_TABLES = {"HEARTRATE_AUTO", "ACTIVITY_MINUTE", "SPORT"}
+"""Tables that may be missing: some results still make sense without them."""
+
 
 class ExportError(Exception):
     """The export cannot be read. The message is safe to show: it holds no user data."""
@@ -40,7 +43,8 @@ def read_export(source: Path | BinaryIO, password: str | None = None) -> dict[st
         password: Password of the ZIP file, if it has one.
 
     Returns:
-        One table per name in `TABLES`, with dates and times still as text.
+        One table per name in `TABLES`, with dates and times still as text. An optional table
+        that is not in the export is empty.
 
     Raises:
         ExportError: If the export is incomplete, unreadable or in another format.
@@ -54,7 +58,11 @@ def _read_folder(folder: Path) -> dict[str, pd.DataFrame]:
     names = [path.relative_to(folder).as_posix() for path in folder.rglob("*.csv")]
     tables = {}
     for table in TABLES:
-        with (folder / _find(table, names)).open("rb") as file:
+        name = _find(table, names)
+        if name is None:
+            tables[table] = _empty_table(table)
+            continue
+        with (folder / name).open("rb") as file:
             tables[table] = _read_table(table, file)
     return tables
 
@@ -66,7 +74,11 @@ def _read_zip(source: Path | BinaryIO, password: str | None) -> dict[str, pd.Dat
         names = archive.namelist()
         tables = {}
         for table in TABLES:
-            with archive.open(_find(table, names)) as file:
+            name = _find(table, names)
+            if name is None:
+                tables[table] = _empty_table(table)
+                continue
+            with archive.open(name) as file:
                 tables[table] = _read_table(table, file)
         return tables
 
@@ -83,13 +95,22 @@ def _readable_zip_errors() -> Iterator[None]:
         raise ExportError("The ZIP is protected: the password is missing or wrong.") from None
 
 
-def _find(table: str, names: list[str]) -> str:
-    """Return the only file of a table. Its name ends with a timestamp that always changes."""
+def _find(table: str, names: list[str]) -> str | None:
+    """Return the only file of a table, or None if an optional table is missing.
+
+    File names end with a timestamp that always changes.
+    """
     pattern = re.compile(rf"(^|/){table}/{table}_\d+\.csv$")
     matches = [name for name in names if pattern.search(name)]
+    if not matches and table in OPTIONAL_TABLES:
+        return None
     if len(matches) != 1:
         raise ExportError(f"Expected one {table} file in the export, found {len(matches)}.")
     return matches[0]
+
+
+def _empty_table(table: str) -> pd.DataFrame:
+    return pd.DataFrame(columns=list(TABLES[table])).astype(TABLES[table])
 
 
 def _read_table(table: str, file: IO[bytes]) -> pd.DataFrame:
