@@ -190,8 +190,10 @@ strapsight/
 | Endpoint | Demo | Private |
 |---|---|---|
 | `GET /api/config` | Active mode | Active mode |
-| `GET /api/demo` | Report on synthetic data | Report on synthetic data |
+| `POST /api/demo` | Report on synthetic data | Report on synthetic data |
 | `POST /api/analyses` | Not registered | Report on the uploaded ZIP |
+
+The demo accepts the same preferences as a real analysis. They travel in the body of the request, because addresses often end up in logs and browser history.
 
 Private mode needs an explicit setting. If it is missing or invalid, the app starts in demo mode.
 
@@ -200,8 +202,9 @@ Private mode needs an explicit setting. If it is missing or invalid, the app sta
 - The ZIP password is used once to open the file. It is never stored or logged.
 - The app is published on `127.0.0.1` only and rejects requests for other host names.
 - The page loads nothing from other servers, enforced by a Content Security Policy.
+- Unexpected errors are logged only by type and place in the code, because their text can quote the data.
 - Logs and errors contain no values, file names, settings, passwords or user IDs.
-- Uploads are checked for compressed and decompressed size, internal paths and expected files.
+- Uploads are limited to 50 MB, and each table inside to 200 MB. Only the expected files are read, and nothing is extracted to disk.
 
 These guarantees cover the app, not the computer or browser it runs on.
 

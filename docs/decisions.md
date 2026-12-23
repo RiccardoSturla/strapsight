@@ -27,3 +27,6 @@ Settings and defects may differ between people. The date shift, the time zones a
 
 ## Sleep needs heart rate
 The strap sometimes records sleep while it charges. Such episodes can be recognised only when heart rate is missing, so sleep with heart rate for less than half of its minutes is left out and counted. Short sleep with plausible heart rate is kept: from the export alone it looks the same as a real nap, and removing it would be a guess.
+
+## Uploads stay in memory
+By default the web framework writes files over 1 MB to a temporary file on disk. The app uses its own setting so that this never happens, and a test records every file that Python opens for writing during an upload.
