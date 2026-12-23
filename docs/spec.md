@@ -212,6 +212,8 @@ These guarantees cover the app, not the computer or browser it runs on.
 
 The generator starts from invented parameters and a fixed seed. It writes files with the same structure and defects as a real export: byte order mark, escaped quotes, mixed time zones, the one-day shift, the wrong `hr` column, nights across midnight, `24:xx` rows, gaps, and one trip across time zones. Known true values let the tests check what the metrics recover.
 
+The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit.
+
 ## 7. Key tests
 
 | Area | Check |

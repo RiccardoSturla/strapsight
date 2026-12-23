@@ -4,7 +4,7 @@ import os
 
 import uvicorn
 
-from strapsight.api.app import Mode, create_app
+from strapsight.api.app import Mode, create_app, prepare_demo
 
 
 def mode_from_environment() -> Mode:
@@ -17,7 +17,9 @@ def main() -> None:
     mode = mode_from_environment()
     host = os.environ.get("STRAPSIGHT_HOST", "127.0.0.1")
     port = int(os.environ.get("STRAPSIGHT_PORT", "8000"))
-    print(f"Strapsight, {mode} mode: http://localhost:{port}")
+    if mode == "demo":
+        prepare_demo()
+    print(f"Strapsight, {mode} mode: http://localhost:{port}", flush=True)
     uvicorn.run(create_app(mode), host=host, port=port, access_log=False, log_level="warning")
 
 

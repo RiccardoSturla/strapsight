@@ -30,7 +30,7 @@ from strapsight.api.upload import MAX_UPLOAD_BYTES, Upload, read_upload
 from strapsight.ingest.export import ExportError, read_export
 from strapsight.report import Preferences, Report, analyse, make_report
 from strapsight.result import NotCalculable
-from strapsight.synthetic import Person, make_export
+from strapsight.synthetic import DEMO_PERSON, make_export
 from strapsight.timeline import Timeline, build_timeline
 
 Mode = Literal["demo", "private"]
@@ -114,12 +114,16 @@ def _analyse_upload(upload: Upload) -> ReportOut | NotCalculableOut:
 
 @lru_cache(maxsize=1)
 def _demo_timeline() -> Timeline:
-    person = Person()
     archive = BytesIO()
-    make_export(person).write_zip(archive)
-    timeline = build_timeline(read_export(archive), ZoneInfo(person.home_zone))
+    make_export(DEMO_PERSON).write_zip(archive)
+    timeline = build_timeline(read_export(archive), ZoneInfo(DEMO_PERSON.home_zone))
     assert isinstance(timeline, Timeline)
     return timeline
+
+
+def prepare_demo() -> None:
+    """Compute the default demo in advance, so that the first visitor does not wait for it."""
+    _demo_report(PreferencesIn().to_preferences())
 
 
 @lru_cache(maxsize=32)
