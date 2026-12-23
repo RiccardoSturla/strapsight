@@ -2,9 +2,26 @@
 
 Sleep and heart rate metrics from an Amazfit Helio Strap export, each with its method, uncertainty and limits.
 
-> Early development. See the [specification](docs/spec.md) for what is being built.
+![The chart of every night in the demo, with sleep regularity, social jet lag and sleep debt below](docs/images/nights.png)
 
-Strapsight is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
+*The demo: a year in the life of an invented person.*
+
+The Zepp app shows scores. Strapsight shows where a number comes from: the formula, its source, how much it could change with other days, how many days were left out and what it cannot tell. When the data are not enough, it gives the reason instead of a number.
+
+It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
+
+## What it measures
+
+| Metric | Question | Method |
+|---|---|---|
+| Sleep regularity | How alike are your days? | Sleep Regularity Index, Phillips et al. 2017 |
+| Social jet lag | How much later do you sleep on free days? | Midpoints of sleep, Roenneberg et al. 2019 |
+| Sleep debt | How far are the last 14 days from your target? | A simple sum, not a validated measure |
+| Heart rate rhythm | What is the level, size and timing of your average day? | Cosinor, Cornelissen 2014 |
+
+![Social jet lag in the demo: circles before workdays and diamonds before free days, with the two averages](docs/images/social-jet-lag.png)
+
+Before any metric, the export has to be repaired. In the one examined so far, one of the sleep files is dated a day late, some times are in UTC and others are local with no time zone, and clock changes leave days with 25 hours. Strapsight measures these defects in each export and shows what it found on the data quality page. How it does this is in the [specification](docs/spec.md), and the reasons for the main choices are in the [decisions](docs/decisions.md).
 
 ## Run it
 
@@ -17,10 +34,16 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/). Download thi
 
 Then open `http://localhost:8000`. Press Ctrl+C in the terminal to stop.
 
-Your export is processed in memory on your computer and nothing is kept. Only your computer can reach the app, and the container cannot write to its disk.
+Your export is processed in memory on your computer and nothing is kept. Only your computer can reach the app, and the container cannot write to its disk. [Privacy](docs/privacy.md) explains the path of your data, how each promise is checked and what the app cannot protect.
 
 - **After an update** of the repository, add `--build` to the command.
 - **If port 8000 is in use**, for example by the other mode, stop that program or set `STRAPSIGHT_PORT` to another number in a file named `.env`.
+
+## Limits
+- Only one real export has been examined. Other exports may have defects that are not known yet.
+- Sleep and heart rate are estimates of the strap, and the metrics inherit its errors.
+- The ranges cover the variation between days, not those errors. With little data they are too narrow.
+- The export has no heart rate variability, blood oxygen or skin temperature, so nothing here uses them.
 
 ## Development
 
