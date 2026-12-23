@@ -1,0 +1,142 @@
+import type { ReactNode } from "react";
+
+interface Method {
+  name: string;
+  formula: string;
+  text: ReactNode;
+  needs: string;
+  sources: number[];
+}
+
+const METHODS: Method[] = [
+  {
+    name: "Sleep regularity",
+    formula: "SRI = 200 × (p − ½)",
+    text: "p is the share of minute pairs, 24 hours apart, with the same state: asleep or awake. It is computed for each minute of the day and then averaged, because the strap is often charged at the same time of day and those hours would otherwise weigh less.",
+    needs: "14 pairs of days with at least 80% of the minutes known.",
+    sources: [1],
+  },
+  {
+    name: "Social jet lag",
+    formula: "SJL = MSF − MSW",
+    text: "The average middle of the night before free days, minus the one before workdays, in local time. A night belongs to the day on which it ends.",
+    needs: "8 nights before free days and 20 before workdays.",
+    sources: [2, 3],
+  },
+  {
+    name: "Sleep debt",
+    formula: "debt = (target − mean sleep per day) × valid days",
+    text: "Over the last 14 days, naps included. Longer nights make up for shorter ones, which is an assumption. No original paper defines this sum, so it is a simple indicator and not a validated measure. Sleep needs differ between people, and the recommendation for adults is 7 hours or more.",
+    needs: "11 of the 14 days with a recorded night.",
+    sources: [4, 5, 6],
+  },
+  {
+    name: "Daily heart rate rhythm",
+    formula: "y(t) = M + A cos(2πt/24 + φ)",
+    text: "A wave of 24 hours is fitted to each day and then averaged. Workouts and the hour after them are left out of the main result. The published method averages people; here it averages days.",
+    needs: "14 days with 80% of the day recorded and no gap over 3 hours.",
+    sources: [7],
+  },
+];
+
+const SOURCES: [string, string][] = [
+  [
+    "Phillips et al., 2017. Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing. Scientific Reports.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5468315/",
+  ],
+  [
+    "Wittmann et al., 2006. Social jetlag: misalignment of biological and social time. Chronobiology International.",
+    "https://doi.org/10.1080/07420520500545979",
+  ],
+  [
+    "Roenneberg et al., 2019. Chronotype and social jetlag: a (self-)critical review. Biology.",
+    "https://doi.org/10.3390/biology8030054",
+  ],
+  [
+    "Kitamura et al., 2016. Estimating individual optimal sleep duration and potential sleep debt. Scientific Reports.",
+    "https://doi.org/10.1038/srep35812",
+  ],
+  [
+    "Van Dongen et al., 2003. The cumulative cost of additional wakefulness. Sleep.",
+    "https://doi.org/10.1093/sleep/26.2.117",
+  ],
+  [
+    "Watson et al., 2015. Recommended amount of sleep for a healthy adult. Sleep.",
+    "https://doi.org/10.5665/sleep.4716",
+  ],
+  [
+    "Cornelissen, 2014. Cosinor-based rhythmometry. Theoretical Biology and Medical Modelling.",
+    "https://doi.org/10.1186/1742-4682-11-16",
+  ],
+];
+
+export function MethodsPage() {
+  return (
+    <div className="wrap methods">
+      <h1>How the numbers are made, and where your data go</h1>
+      <div className="detail">
+        <div className="prose">
+          <h2>Your data</h2>
+          <p>
+            In private mode the export goes from your browser to Strapsight on the same computer. It
+            is read in memory and never written to disk. When you change a setting, the browser
+            sends the file again, because nothing was kept.
+          </p>
+          <p>
+            Only the files with sleep, heart rate, activity and workouts are read. The password
+            opens the file once. File names, values and passwords never appear in the logs, and the
+            page loads nothing from other websites.
+          </p>
+          <p>
+            This covers the app. It cannot protect you from other people or programs on your
+            computer.
+          </p>
+          <h2>The ranges</h2>
+          <p>
+            Next to a result, "between" gives a 95% range: how much it could change with other days
+            of the same life. It comes from drawing whole weeks again, 1,000 times. With only a
+            month or two of data the range is too narrow, and it does not include the errors of the
+            strap itself.
+          </p>
+          <h2>Trips</h2>
+          <p>
+            The time zone of each night comes from the export. Trips are shown on the chart but left
+            out of the results, except for sleep debt.
+          </p>
+          <h2>Not a medical device</h2>
+          <p>
+            Strapsight describes your recordings. It does not judge your health and cannot replace a
+            doctor. It is unofficial and not affiliated with Zepp or Amazfit.
+          </p>
+        </div>
+        <div className="prose">
+          {METHODS.map((method) => (
+            <section key={method.name}>
+              <h2>{method.name}</h2>
+              <p className="formula">{method.formula}</p>
+              <p>
+                {method.text}{" "}
+                {method.sources.map((number) => (
+                  <a key={number} href={SOURCES[number - 1]?.[1]}>
+                    [{number}]
+                  </a>
+                ))}
+              </p>
+              <p className="soft">Needs {method.needs}</p>
+            </section>
+          ))}
+          <section>
+            <h2>Sources</h2>
+            <ol>
+              {SOURCES.map(([title, link]) => (
+                <li key={link}>
+                  <a href={link}>{title}</a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

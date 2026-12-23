@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { between, clock, duration, formatDate, monthStarts, signed, toTime } from "./format";
+import {
+  between,
+  clock,
+  duration,
+  formatDate,
+  monthStarts,
+  signed,
+  toTime,
+  utcOffset,
+} from "./format";
 
 describe("times", () => {
   it("writes hours before and after midnight as clock times", () => {
@@ -29,6 +38,10 @@ describe("times", () => {
     expect(between(1, 1.5, "later", "earlier")).toBe("Between 1 h and 1 h 30 min");
     expect(between(-0.25, 0.5, "later", "earlier")).toBe("Between 15 min earlier and 30 min later");
   });
+});
+
+it("writes time zones with their minutes", () => {
+  expect([0, 120, -210].map(utcOffset)).toEqual(["UTC+0", "UTC+2", "UTC−3:30"]);
 });
 
 describe("dates", () => {

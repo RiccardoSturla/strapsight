@@ -11,6 +11,7 @@ class FakeResizeObserver implements ResizeObserver {
 }
 vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 1200 });
+window.scrollTo = () => {};
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };
