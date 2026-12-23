@@ -1,0 +1,103 @@
+import type { Report } from "./types";
+
+const date = (day: number) => new Date(Date.UTC(2025, 8, 1 + day)).toISOString().slice(0, 10);
+const isFree = (day: number) => day % 7 >= 5; // 1 September 2025 is a Monday
+
+/** A small invented report: three weeks, with a trip on the last two days. */
+export function makeReport(change: Partial<Report> = {}): Report {
+  const days = Array.from({ length: 21 }, (_, day) => day);
+  const home = days.filter((day) => day < 19);
+  const interval = { value: 1.25, low: 1, high: 1.5 };
+  return {
+    status: "ok",
+    quality: {
+      days: days.map((day) => ({
+        date: date(day),
+        known: day === 3 ? 0.5 : 1,
+        night: true,
+        away: day >= 19,
+        problem: day === 3 ? "strap charging or not worn" : "",
+      })),
+      zones: [
+        {
+          first_night: date(0),
+          last_night: date(18),
+          nights: 19,
+          utc_offset: 120,
+          away: false,
+        },
+        {
+          first_night: date(19),
+          last_night: date(20),
+          nights: 2,
+          utc_offset: -210,
+          away: true,
+        },
+      ],
+      date_shift: {
+        days: 1,
+        matching_nights: 21,
+        compared_nights: 21,
+        steps_minutes_asleep: 0,
+      },
+      recording_interval: 1,
+      one_sided_nights: 0,
+      unplaced_nights: 0,
+      unworn_episodes: 2,
+    },
+    nights: days.map((day) => ({
+      date: date(day),
+      start: `${date(day - 1)}T23:30:00`,
+      end: `${date(day)}T07:00:00`,
+      away: day >= 19,
+    })),
+    regularity: {
+      status: "ok",
+      index: { value: 84.6, low: 83.9, high: 85.4 },
+      day_pairs: 18,
+      away_day_pairs: 2,
+      trend: days.map((day) => ({ date: date(day), value: day < 5 ? null : 80 + day / 4 })),
+    },
+    social_jet_lag: {
+      status: "ok",
+      difference: interval,
+      free_midpoint: 4.5,
+      work_midpoint: 3.25,
+      nights: home.map((day) => ({
+        date: date(day),
+        midpoint: isFree(day) ? 4.5 : 3.25,
+        free: isFree(day),
+      })),
+    },
+    sleep_debt: {
+      status: "ok",
+      value: 7,
+      target: 8,
+      by_target: [
+        { target: 7, value: -7 },
+        { target: 8, value: 7 },
+        { target: 9, value: 21 },
+      ],
+      mean_sleep: 7.5,
+      nap_hours: 1.5,
+      valid_days: 14,
+      daily_sleep: days.map((day) => ({ date: date(day), value: day === 12 ? null : 7.5 })),
+      trend: [],
+    },
+    rhythm: {
+      status: "ok",
+      mean: { value: 66, low: 65.5, high: 66.5 },
+      amplitude: { value: 9, low: 8.5, high: 9.5 },
+      peak_hour: { value: 0.1, low: 23.5, high: 0.7 },
+      explained: 0.774,
+      days: 19,
+      curve: Array.from({ length: 24 }, (_, hour) => ({
+        hour: hour + 0.5,
+        observed: hour === 4 ? null : 60 + hour,
+        fitted: 60 + hour / 2,
+      })),
+    },
+    rhythm_with_workouts: { status: "not_calculable", reason: "3 of 14 days needed" },
+    ...change,
+  };
+}
