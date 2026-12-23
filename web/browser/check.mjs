@@ -16,6 +16,7 @@ const TYPES = {
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".wasm": "application/wasm",
+  ".webmanifest": "application/manifest+json",
 };
 
 const listen = (handler) =>
@@ -25,8 +26,10 @@ const listen = (handler) =>
 const address = (server) => `http://localhost:${server.address().port}`;
 
 /** A plain web host: no special headers, and the app in a folder. */
+const served = [];
 const host = await listen(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname.replace(/^\/app\//, "");
+  served.push(path);
   try {
     const content = await readFile(join(DIST, path || "index.html"));
     response.writeHead(200, { "Content-Type": TYPES[extname(path || ".html")] ?? "" }).end(content);
@@ -52,10 +55,13 @@ function same(actual, expected, path = "report") {
 }
 
 const folder = mkdtempSync(join(tmpdir(), "strapsight-"));
-const browser = await chromium.launch({ channel: "chrome" });
+// A profile of its own, because Chrome does not install apps from a private window
+const context = await chromium.launchPersistentContext(join(folder, "profile"), {
+  channel: "chrome",
+  timezoneId: "Europe/Berlin",
+});
 try {
   execFileSync("uv", ["run", "python", join(import.meta.dirname, "expected.py"), folder]);
-  const context = await browser.newContext({ timezoneId: "Europe/Berlin" });
   await context.addInitScript(() => {
     window.answers = [];
     window.Worker = class extends Worker {
@@ -72,7 +78,8 @@ try {
   const requests = [];
   page.on("request", (request) => requests.push(request));
 
-  await page.goto(`${address(host)}/app/`);
+  const home = `${address(host)}/app/`;
+  await page.goto(home);
   const starting = page.getByText("Getting Python ready");
   await starting.waitFor();
   await starting.waitFor({ state: "detached" });
@@ -108,8 +115,22 @@ try {
   assert.equal(await worker.evaluate(contact, address(elsewhere)), "blocked");
   assert.equal(received, 0);
   console.log("Neither the page nor Python can contact another site.");
+
+  const devtools = await context.newCDPSession(page);
+  const { installabilityErrors } = await devtools.send("Page.getInstallabilityErrors");
+  const reasons = installabilityErrors.map((error) => error.errorId);
+  assert.deepEqual(reasons, [], "Chrome can install the app");
+  assert.equal(served.filter((path) => path.endsWith(".wasm")).length, 1, "one download");
+
+  host.close();
+  host.closeAllConnections();
+  await page.goto(`${home}#sleep`);
+  await page.reload();
+  await page.getByRole("tab", { name: /Sleep regularity/ }).waitFor();
+  assert.match(await page.locator(".notice").innerText(), /invented person/);
+  console.log("The app can be installed, and opens without a connection.");
 } finally {
-  await browser.close();
+  await context.close();
   host.close();
   elsewhere.close();
   rmSync(folder, { recursive: true });
