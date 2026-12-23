@@ -1,0 +1,52 @@
+[project]
+name = "strapsight"
+version = "0.1.0"
+description = "Transparent sleep and heart rate metrics from an Amazfit Helio Strap export"
+readme = "README.md"
+authors = [{ name = "Riccardo Sturla" }]
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyzipper>=0.4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# Pyflakes, pycodestyle, imports, likely bugs, modern syntax, docstrings, naive datetimes
+select = ["F", "E", "W", "I", "B", "UP", "D", "DTZ", "RUF"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# pyzipper ships without type information
+module = "pyzipper"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+filterwarnings = ["error"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pandas-stubs>=3.1.2.261202",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
