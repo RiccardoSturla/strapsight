@@ -273,7 +273,7 @@ def test_unexpected_error_is_logged_without_its_text(
     def fail(*_: object) -> None:
         raise ValueError("heart rate 61 on 2025-08-05")
 
-    monkeypatch.setattr(app_module, "analyse", fail)
+    monkeypatch.setattr(app_module, "analyse_export", fail)
     response = send(private, small_archive)
 
     assert response.status_code == 500
