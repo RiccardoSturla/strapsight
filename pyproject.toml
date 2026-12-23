@@ -3,6 +3,8 @@ name = "strapsight"
 version = "0.1.0"
 description = "Transparent sleep and heart rate metrics from an Amazfit Helio Strap export"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Riccardo Sturla" }]
 requires-python = ">=3.14,<3.15"
 dependencies = [
