@@ -14,6 +14,8 @@ from strapsight.result import NotCalculable
 
 MINUTE = pd.Timedelta(minutes=1)
 MIN_NIGHT_MINUTES = 180
+MIN_WORN_SHARE = 0.5
+"""Sleep with heart rate for less than this share was recorded while the strap was off."""
 MAX_RECORDING_INTERVAL = 30
 """Heart rate can be recorded less than once a minute. Beyond this, wear is not inferred."""
 OFFSET_STEP_MINUTES = 15
@@ -50,6 +52,8 @@ class Timeline:
     """Nights left out because their time zone could not be determined."""
     recording_interval: int
     """Usual minutes between two heart rate records."""
+    unworn_episodes: int
+    """Sleep episodes left out because the strap was not worn, for example while charging."""
 
     def away_minutes(self) -> pd.Series[bool]:
         """Return whether each minute belongs to a trip, travel included.
@@ -97,14 +101,15 @@ def build_timeline(
 
     sleep = parse_sleep_minutes(tables["SLEEP_MINUTE"])
     sleep["label"] -= pd.Timedelta(days=shift.days)
+    table = tables["HEARTRATE_AUTO"]
+    interval = _recording_interval(_by_label(table))
+    sleep, unworn = _drop_unworn_sleep(sleep, _covered(_by_label(table), interval))
     nights, unplaced = _find_nights(sleep, tables["SLEEP"], home_zone)
     if nights.empty:
         return NotCalculable("no night has a recognisable time zone")
 
-    table = tables["HEARTRATE_AUTO"]
     clock_change = table["date"].isin(table.loc[table["time"] >= "24", "date"])
     heart_rate = _by_label(table[~clock_change])
-    interval = _recording_interval(heart_rate)
     records = _Records(
         stage=sleep.drop_duplicates("label").set_index("label")["stage"],
         heart_rate=heart_rate,
@@ -112,7 +117,29 @@ def build_timeline(
     )
     minutes = _combine(records, _find_stays(nights))
     _add_clock_change_days(minutes, table[clock_change], nights, interval)
-    return Timeline(minutes, nights, shift, unplaced, interval)
+    return Timeline(minutes, nights, shift, unplaced, interval, unworn)
+
+
+def _drop_unworn_sleep(
+    sleep_minutes: pd.DataFrame, worn: pd.DatetimeIndex
+) -> tuple[pd.DataFrame, int]:
+    """Drop sleep episodes without heart rate and count them.
+
+    A strap lying still on its charger can be mistaken for a sleeping person. If the export has
+    no heart rate at all, this cannot be checked and every episode is kept.
+    """
+    if worn.empty:
+        return sleep_minutes, 0
+    has_rate = sleep_minutes["label"].isin(worn)
+    kept = pd.Series(True, index=sleep_minutes.index)
+    episodes = find_episodes(sleep_minutes)
+    unworn = 0
+    for start, end in zip(episodes["start"], episodes["end"], strict=True):
+        inside = (sleep_minutes["label"] >= start) & (sleep_minutes["label"] < end)
+        if has_rate[inside].mean() < MIN_WORN_SHARE:
+            kept[inside] = False
+            unworn += 1
+    return sleep_minutes[kept], unworn
 
 
 def _find_nights(

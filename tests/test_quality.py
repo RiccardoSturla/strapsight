@@ -70,4 +70,4 @@ def test_complete_recording_has_no_problems() -> None:
 
     assert (report.days["known"] == 1).all()
     assert (report.days["problem"] == "").all()
-    assert (report.one_sided_nights, report.unplaced_nights) == (0, 0)
+    assert (report.one_sided_nights, report.unplaced_nights, report.unworn_episodes) == (0, 0, 0)

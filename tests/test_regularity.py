@@ -24,7 +24,7 @@ def timeline_of(states: NDArray[np.str_], away_days: range = range(0)) -> Timeli
     away = np.isin(np.arange(len(start)), away_days)
     nights = pd.DataFrame({"start": start, "end": start + timedelta(hours=7), "away": away})
     minutes = pd.DataFrame({"state": states}, index=index)
-    return Timeline(minutes, nights, DateShift(0, 0, 0, None), 0, 1)
+    return Timeline(minutes, nights, DateShift(0, 0, 0, None), 0, 1, 0)
 
 
 def regularity(states: NDArray[np.str_]) -> SleepRegularity:

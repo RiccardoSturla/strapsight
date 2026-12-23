@@ -59,6 +59,8 @@ The `hr` column of `SLEEP_MINUTE` is ignored, because it holds the heart rate of
 
 Unknown never counts as awake.
 
+A strap lying on its charger can be mistaken for a sleeping person. A sleep episode with heart rate for less than half of its minutes† is therefore left out, and the quality report counts it. False naps with heart rate cannot be told from real ones.
+
 ### 2.4 Exports from other people
 Only one real export has been examined, so the code measures instead of assuming, and the same rules apply to everyone:
 
