@@ -159,7 +159,7 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 1. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night. The demo starts here.
 2. **Heart rate.** Daily rhythm with and without workouts.
-3. **Data quality.** Period covered, hours with data per day, date shift found, time zones and away nights, incomplete days and why.
+3. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
 4. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
 5. **Methods.** Formulas, sources, limits, and the path the data take.
 

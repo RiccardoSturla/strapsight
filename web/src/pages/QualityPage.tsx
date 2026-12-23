@@ -1,10 +1,11 @@
 import { nearest, Plot } from "../charts/Plot";
-import { DAY, duration, formatDate, monthStarts, thin, toTime, utcOffset } from "../format";
+import { DAY, duration, formatDate, monthStarts, signed, thin, toTime } from "../format";
 import type { Report } from "../types";
 
 export function QualityPage({ report }: { report: Report }) {
   const { quality } = report;
   const days = quality.days.map((day) => ({ ...day, time: toTime(day.date) }));
+  const trips = quality.zones.filter((zone) => zone.away);
   const incomplete = days.filter((day) => day.problem);
   const [first, last] = [days[0]?.time ?? 0, days.at(-1)?.time ?? 0];
   const { date_shift: shift, recording_interval: interval } = quality;
@@ -90,30 +91,35 @@ export function QualityPage({ report }: { report: Report }) {
         </dl>
         <div className="detail">
           <section>
-            <h2>Time zones</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>From</th>
-                  <th>To</th>
-                  <th>Nights</th>
-                  <th>Time zone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {quality.zones.map((zone) => (
-                  <tr key={zone.first_night}>
-                    <td>{formatDate(toTime(zone.first_night))}</td>
-                    <td>{formatDate(toTime(zone.last_night))}</td>
-                    <td>{zone.nights}</td>
-                    <td>
-                      {utcOffset(zone.utc_offset)}
-                      {zone.away && ", away"}
-                    </td>
+            <h2>Trips</h2>
+            <p className="soft">
+              Nights in another time zone. All the others are at home, where summer and winter time
+              are followed automatically.
+            </p>
+            {trips.length === 0 ? (
+              <p>None found.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Nights</th>
+                    <th>Local time</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {trips.map((trip) => (
+                    <tr key={trip.first_night}>
+                      <td>{formatDate(toTime(trip.first_night))}</td>
+                      <td>{formatDate(toTime(trip.last_night))}</td>
+                      <td>{trip.nights}</td>
+                      <td>{signed(trip.from_home / 60, "ahead of home", "behind home")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </section>
           <section>
             <h2>Incomplete days</h2>

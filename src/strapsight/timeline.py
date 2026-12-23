@@ -46,7 +46,8 @@ class Timeline:
     - `start`, `end`: UTC, end exclusive.
     - `utc_offset`: in minutes, constant during the night.
     - `one_sided`: only one end of the night gave a plausible offset.
-    - `away`: the offset differs from the one at home.
+    - `from_home`: minutes ahead of the time at home, negative if behind.
+    - `away`: whether that differs from zero.
     """
 
     date_shift: DateShift
@@ -210,6 +211,7 @@ def _find_nights(
             "end": (nights["end"] - to_utc).dt.tz_localize("UTC"),
             "utc_offset": minutes,
             "one_sided": at_start[placed].isna() | at_end[placed].isna(),
+            "from_home": minutes - home_offset,
             "away": minutes != home_offset,
         }
     )

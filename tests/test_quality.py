@@ -37,14 +37,13 @@ def test_missing_nights_are_reported(export: SyntheticExport, report: QualityRep
     assert {day.date() for day in report.days.index[report.days["night"]]} == recorded
 
 
-def test_zones_follow_the_trip_and_the_clock_change(report: QualityReport) -> None:
-    assert [(zone.utc_offset, zone.away) for zone in report.zones] == [
-        (120, False),
-        (-240, True),
-        (120, False),
-        (60, False),
+def test_only_a_trip_starts_a_new_period_not_a_clock_change(report: QualityReport) -> None:
+    assert [(zone.from_home, zone.away) for zone in report.zones] == [
+        (0, False),
+        (-360, True),
+        (0, False),
     ]
-    assert report.zones[-1].first_night == date(2025, 10, 27)
+    assert report.zones[-1].last_night > date(2025, 10, 26)  # the clocks went back that day
     assert sum(zone.nights for zone in report.zones) == report.days["night"].sum()
 
 
