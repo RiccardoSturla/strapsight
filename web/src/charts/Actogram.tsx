@@ -45,7 +45,7 @@ function layoutFor(width: number, calendar: Calendar): Layout {
   const vertical = width < 700;
   const side = Math.max(58, (width - 1160) / 2);
   const margin = vertical
-    ? { left: 44, right: 46, top: 34, bottom: 14 }
+    ? { left: 44, right: 52, top: 34, bottom: 14 }
     : { left: side, right: Math.max(24, (width - 1160) / 2), top: 26, bottom: 82 };
   const height = vertical ? Math.min(days.length * 8, 680) + 48 : 540;
   const [start, end] = vertical
@@ -316,8 +316,8 @@ function Recent({ layout, from, top }: { layout: Layout; from: number; top: numb
   const [a, b] = [layout.along(Math.max(0, from)), layout.end];
   return layout.vertical ? (
     <>
-      <line className="bracket" x1={layout.width - 34} x2={layout.width - 34} y1={a} y2={b} />
-      <text className="strong halo" x={layout.width - 42} y={a - 6} textAnchor="end">
+      <line className="bracket" x1={layout.width - 38} x2={layout.width - 38} y1={a} y2={b} />
+      <text className="strong halo" x={layout.width - 46} y={a - 6} textAnchor="end">
         Last {RECENT_DAYS} days
       </text>
     </>

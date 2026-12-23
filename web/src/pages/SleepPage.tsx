@@ -3,6 +3,7 @@ import { Actogram, type Reading } from "../charts/Actogram";
 import { type FreeDays, toCalendar } from "../charts/nights";
 import { between, clock, duration, formatDate, signed } from "../format";
 import type { NotCalculable, Regularity, Report, SleepDebt, SocialJetLag } from "../types";
+import { Facts, Missing } from "./Explain";
 import { DebtChart, MidpointCharts, RegularityChart } from "./SleepCharts";
 
 type Metric = "regularity" | "social_jet_lag" | "sleep_debt";
@@ -115,19 +116,6 @@ function explain<T extends { status: "ok" }>(
   return result.status === "ok" ? show(result) : <Missing reason={result.reason} />;
 }
 
-export function Missing({ reason }: { reason: string }) {
-  return (
-    <div className="prose">
-      <h2>Not enough data for this result</h2>
-      <p>Found {reason}.</p>
-      <p>
-        A longer period, or wearing the strap more often, can help. Showing a number now would be a
-        guess.
-      </p>
-    </div>
-  );
-}
-
 function Legend({ shapes }: { shapes: boolean }) {
   return (
     <ul className="legend">
@@ -135,36 +123,6 @@ function Legend({ shapes }: { shapes: boolean }) {
       <li className={shapes ? "free diamond" : "free"}>Before a free day</li>
       <li className="away">Away from home</li>
     </ul>
-  );
-}
-
-/** What a metric rests on, what it cannot tell, and where it comes from. */
-export function Facts({
-  basis,
-  limits,
-  source,
-}: {
-  basis?: string;
-  limits: string;
-  source: string;
-}) {
-  return (
-    <dl>
-      {basis && (
-        <div>
-          <dt>What it is based on</dt>
-          <dd>{basis}</dd>
-        </div>
-      )}
-      <div>
-        <dt>What it cannot tell</dt>
-        <dd>{limits}</dd>
-      </div>
-      <div>
-        <dt>Source</dt>
-        <dd>{source}</dd>
-      </div>
-    </dl>
   );
 }
 
