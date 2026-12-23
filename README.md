@@ -41,14 +41,9 @@ Your export is processed in memory on your computer and nothing is kept. Only yo
 
 ### On a phone
 
-A second version runs entirely inside the browser, with no server: Python itself works in the page, and your export never leaves the phone. It is a folder of plain files that has to be served by a website over HTTPS. To build it you need the tools listed under Development:
+Open **https://riccardosturla.github.io/strapsight/**. This version runs entirely inside the browser, with no server: Python itself works in the page, and your export never leaves the phone.
 
-```
-npm --prefix web ci
-npm --prefix web run build:browser
-```
-
-The result is `web/dist-browser`. After opening its address on Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. It has been tried in Chrome on a computer, also at the size of a phone, but not yet on a real phone.
+On Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. It has been tried in Chrome on a computer, also at the size of a phone, but not yet on a real phone.
 
 ## Limits
 - Only one real export has been examined. Other exports may have defects that are not known yet.
@@ -74,7 +69,7 @@ npm --prefix web run build
 uv run strapsight
 ```
 
-`npm --prefix web run check:browser` tries the built browser version in Chrome, which must be installed.
+`npm --prefix web run build:browser` builds the version without a server in `web/dist-browser`, a folder that any website can serve over HTTPS. `npm --prefix web run check:browser` tries it in Chrome, which must be installed. Every change to `main` that passes the checks is published on GitHub Pages.
 
 While working on the interface, `npm --prefix web run dev` reloads it at every change and passes requests to the running app. After a change to the API, `npm --prefix web run types` updates its TypeScript types.
 
