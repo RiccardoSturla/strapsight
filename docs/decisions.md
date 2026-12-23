@@ -30,3 +30,9 @@ The strap sometimes records sleep while it charges. Such episodes can be recogni
 
 ## Uploads stay in memory
 By default the web framework writes files over 1 MB to a temporary file on disk. The app uses its own setting so that this never happens, and a test records every file that Python opens for writing during an upload.
+
+## A container that cannot write
+The app promises not to keep the export, so its container has a read-only file system and no temporary folder. If a new version of a library started to write uploads to disk, the analysis would fail instead of leaving a copy behind. Docker also keeps the port on `127.0.0.1`: inside a container the app has to listen on every address, so the limit must be set outside it.
+
+## A service for each mode
+Private mode could be a variable to set before starting, but the way to set one differs between Windows and the other systems, and a typing mistake would start the demo without saying why. With two services the command is the same everywhere, and a wrong name is an error.

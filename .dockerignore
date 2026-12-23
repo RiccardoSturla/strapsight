@@ -1,0 +1,13 @@
+# Only what the image needs is let in, so an export left in this folder never enters it
+*
+!LICENSE
+!README.md
+!pyproject.toml
+!uv.lock
+!src
+!web
+web/dist
+web/node_modules
+**/__pycache__
+**/*.[cC][sS][vV]
+**/*.[zZ][iI][pP]

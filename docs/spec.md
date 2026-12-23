@@ -192,6 +192,7 @@ strapsight/
 
 - The analysis package does not depend on the API and can be used from a notebook.
 - One container serves both the API and the built interface. Python 3.14, pandas, NumPy and pyzipper.
+- `compose.yaml` has one service per mode. `docker compose up` starts the demo; private mode must be named.
 
 | Endpoint | Demo | Private |
 |---|---|---|
@@ -204,7 +205,7 @@ The demo accepts the same preferences as a real analysis. They travel in the bod
 Private mode needs an explicit setting. If it is missing or invalid, the app starts in demo mode.
 
 ### Privacy guarantees, each covered by a test
-- The upload is processed in memory. Nothing is stored; changing a setting sends the file again from the browser.
+- The upload is processed in memory. Nothing is stored; changing a setting sends the file again from the browser. The container has a read-only file system.
 - The ZIP password is used once to open the file. It is never stored or logged.
 - The app is published on `127.0.0.1` only and rejects requests for other host names.
 - The page loads nothing from other servers, enforced by a Content Security Policy.
