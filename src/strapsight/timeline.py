@@ -1,6 +1,7 @@
 """One consistent timeline: nights, time zones and the state of every minute."""
 
 from dataclasses import dataclass, replace
+from datetime import date
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
@@ -72,6 +73,23 @@ class Timeline:
             away[after & before] = True
         return away
 
+    def between(self, first_day: date, last_day: date) -> Timeline:
+        """Return only the local dates from the first to the last one, both included.
+
+        A night belongs to the date of waking up, so it is kept or left out as a whole.
+        """
+        nights = self.nights[pd.Timestamp(first_day) : pd.Timestamp(last_day)]
+        next_nights = self.nights[pd.Timestamp(last_day) + pd.Timedelta(days=1) :]
+        index = pd.DatetimeIndex(self.minutes.index)
+        offset = pd.to_timedelta(self.minutes["utc_offset"].ffill().bfill(), unit="min")
+        day = (index.tz_localize(None) + pd.TimedeltaIndex(offset)).normalize()
+        kept = (day >= pd.Timestamp(first_day)) & (day <= pd.Timestamp(last_day))
+        if not nights.empty:
+            kept |= (index >= nights["start"].iloc[0]) & (index < nights["end"].iloc[0])
+        if not next_nights.empty:
+            kept &= index < next_nights["start"].iloc[0]
+        return replace(self, minutes=self.minutes[kept], nights=nights)
+
 
 @dataclass(frozen=True)
 class _Stay:
@@ -103,8 +121,9 @@ def build_timeline(
     sleep = parse_sleep_minutes(tables["SLEEP_MINUTE"])
     sleep["label"] -= pd.Timedelta(days=shift.days)
     table = tables["HEARTRATE_AUTO"]
-    interval = _recording_interval(_by_label(table))
-    sleep, unworn = _drop_unworn_sleep(sleep, _covered(_by_label(table), interval))
+    all_heart_rate = _by_label(table)
+    interval = _recording_interval(all_heart_rate)
+    sleep, unworn = _drop_unworn_sleep(sleep, _covered(all_heart_rate, interval))
     nights, unplaced = _find_nights(sleep, tables["SLEEP"], home_zone)
     if nights.empty:
         return NotCalculable("no night has a recognisable time zone")
