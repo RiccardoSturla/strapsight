@@ -2,7 +2,7 @@
 
 Sleep and heart rate metrics from an Amazfit Helio Strap export, each with its method, uncertainty and limits.
 
-> Early development: the analysis works and the interface shows the sleep results of an invented person. See the [specification](docs/spec.md) for what is being built.
+> Early development: the app works on a computer with the development tools. A ready-made container is next. See the [specification](docs/spec.md) for what is being built.
 
 Strapsight is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 
@@ -26,7 +26,7 @@ uv run strapsight
 
 While working on the interface, `npm --prefix web run dev` reloads it at every change and passes requests to the running app. After a change to the API, `npm --prefix web run types` updates its TypeScript types.
 
-Set the environment variable `STRAPSIGHT_MODE` to `private` to also accept a real export. The file is processed in memory on your computer.
+Set the environment variable `STRAPSIGHT_MODE` to `private` to also open a real export. The file is processed in memory on your computer and nothing is kept.
 
 `pre-commit` runs the linter and type checker, and refuses CSV and ZIP files so that a real export cannot be committed by mistake.
 

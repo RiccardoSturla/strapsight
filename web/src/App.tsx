@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchDemo } from "./api";
+import { analyse, fetchConfig, fetchDemo } from "./api";
+import { type Export, ExportPage } from "./pages/ExportPage";
+import { HeartPage } from "./pages/HeartPage";
+import { MethodsPage } from "./pages/MethodsPage";
+import { QualityPage } from "./pages/QualityPage";
 import { SleepPage } from "./pages/SleepPage";
 import { SettingsDialog } from "./SettingsDialog";
-import type { NotCalculable, Report, Settings } from "./types";
+import type { Config, NotCalculable, Report, Settings } from "./types";
+
+const PAGES = {
+  sleep: "Sleep",
+  heart: "Heart rate",
+  quality: "Data quality",
+  export: "Your export",
+  methods: "Methods",
+};
+type Page = keyof typeof PAGES;
 
 const DEFAULTS: Settings = {
   free_weekdays: [5, 6],
@@ -13,42 +26,103 @@ const DEFAULTS: Settings = {
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
+const NOTICES = {
+  demo: "Demo with an invented person. No real data is used here.",
+  private: "Private mode. Everything happens on this computer.",
+};
+
+/** What is on screen: always one report with the settings and the file it comes from. */
+interface View {
+  report: Report | NotCalculable;
+  settings: Settings;
+  /** The file lives only here, in the memory of the browser. Without one, it is the demo. */
+  source: Export | null;
+}
+
 export function App() {
-  const [settings, setSettings] = useState(DEFAULTS);
-  const [report, setReport] = useState<Report | NotCalculable | null>(null);
+  const [page, goTo] = usePage();
+  const [config, setConfig] = useState<Config | null>(null);
+  const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const latest = useRef(0);
 
-  const load = useCallback(async (chosen: Settings) => {
+  const load = useCallback(async (settings: Settings, source: Export | null) => {
     const request = ++latest.current; // an older answer must not replace a newer one
     setBusy(true);
     setProblem(null);
     try {
-      const { home_zone: _, ...preferences } = chosen;
-      const answer = await fetchDemo(preferences);
-      if (request !== latest.current) return;
-      setReport(answer);
-      setSettings(chosen);
+      const report = await (source ? analyse(settings, source) : fetchDemo(settings));
+      if (request !== latest.current) return false;
+      setView({ report, settings, source });
+      return true;
     } catch (error) {
       if (request === latest.current) setProblem((error as Error).message);
+      return false;
     } finally {
       if (request === latest.current) setBusy(false);
     }
   }, []);
-  useEffect(() => void load(DEFAULTS), [load]);
 
+  useEffect(() => {
+    fetchConfig().then(
+      (answer) => {
+        setConfig(answer);
+        if (answer.mode === "private" && !location.hash) goTo("export");
+      },
+      (error: Error) => setProblem(error.message),
+    );
+  }, [goTo]);
+
+  // The demo is only computed when somebody wants to see it
+  const isReport = page !== "export" && page !== "methods";
+  const needsDemo = config !== null && isReport && view === null;
+  useEffect(() => {
+    if (needsDemo) void load(DEFAULTS, null);
+  }, [needsDemo, load]);
+
+  function forget() {
+    latest.current++;
+    setView(null);
+    goTo("export");
+  }
+
+  const source = view?.source ?? null;
+  const settings = view?.settings ?? DEFAULTS;
   return (
     <>
       <header className="wrap">
         <span className="brand">Strapsight</span>
-        <button type="button" className="plain" onClick={() => setEditing(true)}>
+        <nav aria-label="Pages">
+          {(Object.keys(PAGES) as Page[]).map((key) => (
+            <a key={key} href={`#${key}`} aria-current={key === page ? "page" : undefined}>
+              {PAGES[key]}
+            </a>
+          ))}
+        </nav>
+        <button
+          type="button"
+          className="plain"
+          disabled={!view || !isReport}
+          onClick={() => setEditing(true)}
+        >
           Settings
         </button>
       </header>
       <div className="notice">
-        <p className="wrap">Demo with an invented person. No real data is used here.</p>
+        <p className="wrap">
+          {source ? (
+            <>
+              Your export. It stays on this computer.{" "}
+              <button type="button" className="link" onClick={forget}>
+                Close it
+              </button>
+            </>
+          ) : (
+            NOTICES[view || config?.mode !== "private" ? "demo" : "private"]
+          )}
+        </p>
       </div>
       <main aria-busy={busy}>
         {problem && (
@@ -56,26 +130,66 @@ export function App() {
             {problem}
           </p>
         )}
-        {busy && !report && <p className="wrap waiting">Reading a year of nights…</p>}
-        {report?.status === "not_calculable" && (
+        {isReport && !view && busy && <p className="wrap waiting">Reading a year of nights…</p>}
+        {isReport && view?.report.status === "not_calculable" && (
           <div className="wrap waiting">
             <h1>No report for these settings</h1>
-            <p>The reason: {report.reason}.</p>
+            <p>The reason: {view.report.reason}.</p>
           </div>
         )}
-        {report?.status === "ok" && <SleepPage report={report} free={settings} />}
+        {view?.report.status === "ok" && (
+          <>
+            {page === "sleep" && <SleepPage report={view.report} free={settings} />}
+            {page === "heart" && <HeartPage report={view.report} />}
+            {page === "quality" && <QualityPage report={view.report} />}
+          </>
+        )}
+        {page === "export" && config && (
+          <ExportPage
+            config={config}
+            settings={settings}
+            open={source !== null}
+            onOpen={async (chosen, file) => {
+              if (await load(chosen, file)) goTo("sleep");
+            }}
+          />
+        )}
+        {page === "methods" && <MethodsPage />}
       </main>
       {editing && (
         <SettingsDialog
           settings={settings}
-          withHomeZone={false}
+          withHomeZone={source !== null}
           onClose={() => setEditing(false)}
           onSave={(chosen) => {
             setEditing(false);
-            void load(chosen);
+            void load(chosen, source);
           }}
         />
       )}
     </>
   );
+}
+
+const readPage = (): Page => {
+  const name = location.hash.slice(1);
+  return name in PAGES ? (name as Page) : "sleep";
+};
+
+/** The page is in the address, so that the back button and bookmarks work. */
+function usePage() {
+  const [page, setPage] = useState(readPage);
+  useEffect(() => {
+    const follow = () => {
+      setPage(readPage());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  const goTo = useCallback((next: Page) => {
+    location.hash = next;
+    setPage(next);
+  }, []);
+  return [page, goTo] as const;
 }

@@ -1,22 +1,31 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { makeReport } from "./fixture";
 
-const requests: unknown[] = [];
+const requests: { path: string; body: unknown }[] = [];
 let answer: unknown;
 let status = 200;
+let mode = "demo";
 
 beforeEach(() => {
   requests.length = 0;
   answer = makeReport();
   status = 200;
-  vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
-    requests.push(JSON.parse(String(init?.body)));
-    return new Response(JSON.stringify(answer), { status });
+  mode = "demo";
+  location.hash = "";
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+    if (path === "/api/config") return Response.json({ mode, max_upload_bytes: 1000 });
+    requests.push({
+      path,
+      body: init?.body instanceof FormData ? init.body : JSON.parse(String(init?.body)),
+    });
+    return Response.json(answer, { status });
   });
 });
+
+const open = (name: string) => userEvent.click(screen.getByRole("link", { name }));
 
 it("shows one bar per night and every metric with its range", async () => {
   const { container } = render(<App />);
@@ -90,11 +99,111 @@ it("sends the settings and keeps the report if they are refused", async () => {
     "the period ends before it starts",
   );
   expect(screen.getByRole("tab", { name: /debt/ })).toBeTruthy();
-  expect(requests[1]).toEqual({
+  expect(requests[1]?.body).toEqual({
     free_weekdays: [5, 6, 4],
     holidays: [],
     sleep_target: 7.5,
     first_day: null,
     last_day: null,
+  });
+});
+
+it("shows the heart rate rhythm, and the reason when workouts leave too few days", async () => {
+  render(<App />);
+  await screen.findByRole("tab", { name: /debt/ });
+  await open("Heart rate");
+  await screen.findByText("Explained by the wave");
+  expect(screen.getByRole("main").textContent).toContain("77%");
+  expect(screen.getByRole("main").textContent).toContain("Between 23:30 and 00:42");
+
+  await userEvent.click(screen.getByRole("button", { name: "With workouts" }));
+  expect(screen.getByRole("main").textContent).toContain("3 of 14 days needed");
+});
+
+it("says which days are incomplete and why", async () => {
+  render(<App />);
+  await screen.findByRole("tab", { name: /debt/ });
+  await open("Data quality");
+  await screen.findByRole("heading", { name: "20 of 21 days have enough data" });
+  expect(screen.getByRole("row", { name: /4 Sept 2025 12 h strap charging/ })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /UTC−3:30, away/ })).toBeTruthy();
+});
+
+it("has no place to choose a file in the demo", async () => {
+  location.hash = "#export";
+  const { container } = render(<App />);
+  await screen.findByText(/cannot receive files/);
+  expect(container.querySelector("input[type=file]")).toBeNull();
+});
+
+describe("private mode", () => {
+  const file = new File(["zip"], "1234567_1700000000000.zip");
+
+  beforeEach(() => {
+    mode = "private";
+  });
+
+  /** jsdom does not count a chosen file as an answer to a required field, so the click is skipped. */
+  const send = () =>
+    fireEvent.submit(
+      screen.getByRole("button", { name: "Analyse the export" }).closest("form") as HTMLFormElement,
+    );
+
+  async function upload() {
+    const view = render(<App />);
+    await userEvent.upload(await screen.findByLabelText("ZIP file"), file);
+    await userEvent.type(screen.getByLabelText(/ZIP password/), "secret");
+    await userEvent.click(screen.getByLabelText("Fri"));
+    send();
+    return view;
+  }
+
+  it("starts from the file, then shows its report", async () => {
+    await upload();
+    await screen.findByRole("tab", { name: /debt/ });
+
+    expect(requests).toHaveLength(1);
+    const { path, body } = requests[0] as { path: string; body: FormData };
+    expect(path).toBe("/api/analyses");
+    expect((body.get("file") as File).name).toBe("export.zip");
+    expect(body.get("password")).toBe("secret");
+    expect(JSON.parse(String(body.get("settings"))).free_weekdays).toEqual([5, 6, 4]);
+    expect(screen.getByText(/It stays on this computer/)).toBeTruthy();
+  });
+
+  it("sends the same file again when a setting changes, and forgets it when closed", async () => {
+    await upload();
+    await screen.findByRole("tab", { name: /debt/ });
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await userEvent.click(screen.getByRole("button", { name: "Update the report" }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect((requests[1]?.body as FormData | undefined)?.get("password")).toBe("secret");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Close it" }));
+    expect(screen.queryByText(/It stays on this computer/)).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>(/ZIP password/).value).toBe("");
+  });
+
+  it("stays on the form when the file cannot be read", async () => {
+    render(<App />);
+    await userEvent.upload(await screen.findByLabelText("ZIP file"), file);
+    answer = { detail: "The ZIP is protected: the password is missing or wrong." };
+    status = 400;
+    send();
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "password is missing or wrong",
+    );
+    expect(screen.getByText(file.name)).toBeTruthy();
+  });
+
+  it("refuses a file that is too large before sending it", async () => {
+    render(<App />);
+    const input = await screen.findByLabelText("ZIP file");
+    await userEvent.upload(input, new File(["x".repeat(1001)], "large.zip"));
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Analyse the export" });
+    expect(button.disabled).toBe(true);
+    expect(requests).toHaveLength(0);
   });
 });

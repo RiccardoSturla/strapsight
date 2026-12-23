@@ -157,11 +157,13 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 ## 4. Screens
 
-1. **Start.** Active mode, what the app does, and either "Explore the demo" or the file upload. Private mode explains that the file stays on the computer.
-2. **Data quality.** Period covered, wear time per day, date shift found, time zones and away nights, excluded days and why.
-3. **Sleep.** Regularity, social jet lag and sleep debt, above a chart of every night.
-4. **Heart rate.** Daily rhythm with and without workouts.
-5. **Methods and privacy.** Formulas, sources, limits, and the path the data take.
+1. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night. The demo starts here.
+2. **Heart rate.** Daily rhythm with and without workouts.
+3. **Data quality.** Period covered, hours with data per day, date shift found, time zones and away nights, incomplete days and why.
+4. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+5. **Methods.** Formulas, sources, limits, and the path the data take.
+
+A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
 
 A settings panel holds home time zone, free days, sleep target and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 
