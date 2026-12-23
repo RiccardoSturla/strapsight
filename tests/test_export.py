@@ -102,11 +102,21 @@ def test_file_that_is_not_a_zip_is_explained() -> None:
         read_export(BytesIO(b"not a zip"))
 
 
-def test_missing_table_is_named() -> None:
+def test_missing_sleep_file_is_named() -> None:
     files = {table: text for table, text in FILES.items() if table != "SLEEP"}
 
     with pytest.raises(ExportError, match="Expected one SLEEP file in the export, found 0"):
         read_export(make_zip(files))
+
+
+def test_missing_optional_files_are_read_as_empty(tmp_path: Path) -> None:
+    files = {table: FILES[table] for table in ("SLEEP", "SLEEP_MINUTE")}
+
+    for tables in (read_export(make_zip(files)), read_export(make_folder(tmp_path, files))):
+        assert len(tables["SLEEP"]) == 2
+        for table in ("HEARTRATE_AUTO", "ACTIVITY_MINUTE", "SPORT"):
+            assert tables[table].empty
+            assert list(tables[table].columns) == list(TABLES[table])
 
 
 @pytest.mark.parametrize(
