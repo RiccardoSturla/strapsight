@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 from zipfile import ZIP_STORED, ZipFile
 
@@ -71,7 +72,8 @@ def strict_json(text: str) -> Any:
 
 def test_demo_has_no_way_to_upload(demo: TestClient, small_archive: bytes) -> None:
     assert demo.get("/api/config").json()["mode"] == "demo"
-    assert send(demo, small_archive).status_code == 404
+    # 405 when the built interface is there: its files can only be read
+    assert send(demo, small_archive).status_code in (404, 405)
     assert "/api/analyses" not in demo.get("/openapi.json").json()["paths"]
 
 
@@ -226,7 +228,7 @@ def writes() -> Iterator[list[str]]:
 
 
 def test_upload_is_never_written_to_disk(
-    private: TestClient, small_archive: bytes, tmp_path: Any
+    private: TestClient, small_archive: bytes, tmp_path: Path
 ) -> None:
     buffer = BytesIO(small_archive)
     with ZipFile(buffer, "a", ZIP_STORED) as file:
@@ -307,3 +309,17 @@ def test_answers_are_not_cached_and_pages_load_nothing_from_outside(demo: TestCl
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["content-security-policy"].startswith("default-src 'self';")
     assert demo.get("/docs").status_code == demo.get("/redoc").status_code == 404
+
+
+def test_interface_is_served_with_the_same_protection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "index.html").write_text("<title>Strapsight</title>")
+    monkeypatch.setattr(app_module, "WEB_FOLDER", tmp_path)
+    client = TestClient(create_app("demo"))
+    page = client.get("/")
+
+    assert "Strapsight" in page.text
+    assert page.headers["content-security-policy"].startswith("default-src 'self';")
+    assert client.get("/api/config").status_code == 200
+    assert client.get("/../pyproject.toml").status_code == 404

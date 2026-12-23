@@ -165,6 +165,10 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 A settings panel holds home time zone, free days, sleep target and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 
+The chart of the nights is one picture with three readings: every night for regularity, the middle of each night for social jet lag, the last 14 days for sleep debt.
+
+Color is never the only sign. Free days also have their own row under the chart and a different shape, every chart has a table, and the colors were checked for the common kinds of color blindness on light and dark backgrounds.
+
 ## 5. Architecture
 
 ```
