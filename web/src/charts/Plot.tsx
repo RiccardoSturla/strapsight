@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react";
-import { Tooltip } from "./Tooltip";
+import { type ReactNode, useCallback, useState } from "react";
+import { followPointer, Tooltip } from "./Tooltip";
 import { useWidth } from "./useWidth";
 
 const MARGIN = { left: 52, right: 14, top: 12, bottom: 30 };
@@ -27,6 +27,7 @@ export function Plot(props: Props) {
   const { height = 250 } = props;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [pointer, setPointer] = useState<number | null>(null);
+  const clear = useCallback(() => setPointer(null), []);
   const edges: Range = [MARGIN.left, width - MARGIN.right];
   const x: Scale = (value) =>
     edges[0] + ((value - props.x[0]) / (props.x[1] - props.x[0])) * (edges[1] - edges[0]);
@@ -43,12 +44,11 @@ export function Plot(props: Props) {
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={props.label}
-          onPointerLeave={() => setPointer(null)}
-          onPointerMove={(event) => {
+          {...followPointer<SVGSVGElement>((event) => {
             const from = event.clientX - event.currentTarget.getBoundingClientRect().left;
             const share = (from - edges[0]) / (edges[1] - edges[0]);
             setPointer(props.x[0] + share * (props.x[1] - props.x[0]));
-          }}
+          }, clear)}
         >
           <rect width={width} height={height} fill="transparent" />
           {props.yTicks.map((tick) => (
@@ -71,7 +71,7 @@ export function Plot(props: Props) {
         </svg>
       )}
       {found && (
-        <Tooltip x={x(found.x)} y={14} width={width}>
+        <Tooltip x={x(found.x)} y={14} width={width} onDismiss={clear}>
           {found.text}
         </Tooltip>
       )}

@@ -169,7 +169,7 @@ A settings panel holds home time zone, free days, sleep target and period. Each 
 
 The chart of the nights is one picture with three readings: every night for regularity, the middle of each night for social jet lag, the last 14 days for sleep debt.
 
-Color is never the only sign. Free days also have their own row next to the chart and a different shape. The small charts have a table, and the chart of the nights can be read with the arrow keys. The colors were checked for the common kinds of color blindness on light and dark backgrounds.
+Color is never the only sign. Free days also have their own row next to the chart and a different shape. The small charts have a table, and the chart of the nights can be read with the arrow keys. On a touch screen, a tap on any chart shows the values of that point. The colors were checked for the common kinds of color blindness on light and dark backgrounds.
 
 ## 5. Architecture
 

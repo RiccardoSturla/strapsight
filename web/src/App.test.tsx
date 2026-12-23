@@ -73,6 +73,35 @@ it("reads nights with the arrow keys", async () => {
   );
 });
 
+it("keeps the touched point selected until something else is touched", async () => {
+  const { container } = render(<App />);
+  const touch = { pointerType: "touch", clientX: 600, clientY: 100 };
+  const nights = await screen.findByRole("slider");
+  const trend = container.querySelector(".plot svg") as Element;
+
+  for (const chart of [nights, trend]) {
+    fireEvent.pointerDown(chart, touch);
+    fireEvent.pointerUp(chart, touch);
+    fireEvent.pointerLeave(chart, touch);
+    expect(container.querySelectorAll(".tooltip")).toHaveLength(1);
+  }
+  fireEvent.pointerDown(document.body, touch);
+  expect(container.querySelector(".tooltip")).toBeNull();
+
+  fireEvent.pointerDown(nights, touch);
+  fireEvent.pointerCancel(nights, touch); // the finger started to scroll
+  expect(container.querySelector(".tooltip")).toBeNull();
+});
+
+it("follows the mouse and lets go when it leaves", async () => {
+  const { container } = render(<App />);
+  const nights = await screen.findByRole("slider");
+  fireEvent.pointerMove(nights, { pointerType: "mouse", clientX: 600 });
+  expect(container.querySelector(".tooltip")).toBeTruthy();
+  fireEvent.pointerLeave(nights, { pointerType: "mouse" });
+  expect(container.querySelector(".tooltip")).toBeNull();
+});
+
 it("explains a result that cannot be calculated", async () => {
   const reason = "5 of 8 nights before free days needed";
   answer = makeReport({ social_jet_lag: { status: "not_calculable", reason } });
