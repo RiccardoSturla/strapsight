@@ -1,9 +1,9 @@
-import { type KeyboardEvent, memo, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, memo, type PointerEvent, useCallback, useState } from "react";
 import { clock, DAY, duration, formatDate, monthStarts } from "../format";
 import type { SocialJetLag } from "../types";
 import type { Calendar, Day, Kind, Night } from "./nights";
 import { nearest, range, type Scale } from "./Plot";
-import { Tooltip } from "./Tooltip";
+import { followPointer, Tooltip } from "./Tooltip";
 import { useWidth } from "./useWidth";
 
 /** How the same picture is read: every night, the middle of each one, or the last days only. */
@@ -72,6 +72,7 @@ function layoutFor(width: number, calendar: Calendar): Layout {
 export function Actogram({ calendar, reading, jetLag }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [current, setCurrent] = useState<Night | null>(null);
+  const clear = useCallback(() => setCurrent(null), []);
   const layout = width > 0 ? layoutFor(width, calendar) : null;
 
   function follow(event: PointerEvent<HTMLDivElement>) {
@@ -102,9 +103,8 @@ export function Actogram({ calendar, reading, jetLag }: Props) {
       aria-valuemax={nights.length}
       aria-valuenow={current ? nights.indexOf(current) + 1 : nights.length}
       aria-valuetext={current ? describe(current) : "No night selected"}
-      onPointerMove={follow}
-      onPointerLeave={() => setCurrent(null)}
-      onBlur={() => setCurrent(null)}
+      {...followPointer(follow, clear)}
+      onBlur={clear}
       onKeyDown={step}
     >
       {layout && (
@@ -117,7 +117,9 @@ export function Actogram({ calendar, reading, jetLag }: Props) {
           {current && <Cursor layout={layout} day={current.day} />}
         </svg>
       )}
-      {layout && current && <NightTooltip layout={layout} calendar={calendar} night={current} />}
+      {layout && current && (
+        <NightTooltip layout={layout} calendar={calendar} night={current} onDismiss={clear} />
+      )}
     </div>
   );
 }
@@ -134,7 +136,12 @@ function Cursor({ layout, day }: { layout: Layout; day: number }) {
   return <line className="cursor" {...line} />;
 }
 
-function NightTooltip(props: { layout: Layout; calendar: Calendar; night: Night }) {
+function NightTooltip(props: {
+  layout: Layout;
+  calendar: Calendar;
+  night: Night;
+  onDismiss: () => void;
+}) {
   const { layout, calendar, night } = props;
   const known = calendar.days[night.day]?.known ?? 1;
   const at = layout.along(night.day);
@@ -143,6 +150,7 @@ function NightTooltip(props: { layout: Layout; calendar: Calendar; night: Night 
       x={layout.vertical ? 60 : at}
       y={layout.vertical ? Math.max(0, at - 96) : 34}
       width={layout.width}
+      onDismiss={props.onDismiss}
     >
       <b>{formatDate(night.time, "weekday")}</b>
       <br />
