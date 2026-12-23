@@ -42,9 +42,10 @@ The `hr` column of `SLEEP_MINUTE` is ignored, because it holds the heart rate of
 `SLEEP` is in UTC and the minute files are in local time without a zone. After the date fix, the difference between them gives the UTC offset of each night.
 
 - An offset is accepted if sleep start and end agree within 2 minutes. If only one end gives a plausible offset, it is used and the night is flagged.
-- Between two nights with the same offset, that offset applies. Between two nights with different offsets, the time is ambiguous and its minutes are treated as unknown.
+- Between two nights with the same offset, that offset applies.
+- Between two nights with different offsets, the clock changed at an unknown moment. Each minute is read with every offset from the old to the new one. It gets a state only if all readings agree, for example if the person was awake in all of them. Otherwise it is unknown. Its heart rate is not used, because its exact time is not known.
 - The user sets a home time zone. A night is "away" when its offset differs from the one expected at home on that date.
-- Clock changes are not fully understood yet, including rows labelled `24:00`-`24:59`. Affected days are flagged, and never corrected silently.
+- When clocks go forward, the export keeps the old time until the morning, so the same rule applies. When they go back, heart rate and steps count minutes from midnight and end the day with `24:00`-`24:59`, while `SLEEP_MINUTE` already uses the new time. On days with `24:xx` labels, heart rate is therefore placed with the offset of the night before.
 
 ### 2.3 Nights and minute states
 - Sleep minutes separated by gaps of up to 30 minutes form one episode. A night is the longest episode of at least 180 minutes, assigned to the date of waking up.
@@ -53,10 +54,24 @@ The `hr` column of `SLEEP_MINUTE` is ignored, because it holds the heart rate of
 | State | Rule |
 |---|---|
 | Asleep | `SLEEP_MINUTE` reports a sleep stage |
-| Awake | `SLEEP_MINUTE` reports `WAKE`, or there is no sleep record but there is a heart rate |
+| Awake | `SLEEP_MINUTE` reports `WAKE`, or there is no sleep record but the strap was recording heart rate |
 | Unknown | Neither file has a record: the strap was probably charging or not worn |
 
 Unknown never counts as awake.
+
+### 2.4 Exports from other people
+Only one real export has been examined, so the code measures instead of assuming, and the same rules apply to everyone:
+
+| What can differ | Rule |
+|---|---|
+| Date shift | Measured in every export (2.1) |
+| Time zone, travel, clock changes | Taken from the data; the browser suggests the home time zone |
+| How often heart rate is recorded | The usual interval is measured. Up to 30 minutes, each record covers the time to the next one |
+| Sleep at unusual hours | A night is the longest sleep of the day, at any time |
+| Missing files | `HEARTRATE_AUTO`, `ACTIVITY_MINUTE` and `SPORT` are optional. Metrics that need them are "not calculable" |
+| Unknown sleep stages or formats | An error says what is not recognised |
+
+The app asks the user only for what no export contains: home time zone, free days and sleep target. All three have a default.
 
 ## 3. Metrics
 

@@ -13,3 +13,14 @@ Zepp encrypts the export with AES-256, which `zipfile` in the standard library c
 
 ## Python 3.14
 The newest version is 3.15, released recently. 3.14 is supported by every dependency and has had a year of fixes. `uv` installs it for the project only.
+
+## `SLEEP_MINUTE` as the main sleep source
+The two sleep files seem to disagree on almost every night. The cause is that `SLEEP_MINUTE` is dated one day late: moved back, nearly all nights match `SLEEP` to the minute. Three independent signals show which date is right: with the dates of `SLEEP`, steps during sleep nearly disappear, heart rate falls when sleep starts, and the resulting time zones match real trips.
+
+`SLEEP_MINUTE` is used because regularity needs the state of every minute. `SLEEP` checks it and gives the time zone. The shift is measured in every export, because one export cannot show that it is always there.
+
+## Agreement instead of guesses between time zones
+When two nights have different UTC offsets, the clock changed somewhere in between. The moment could be guessed from jumps in the labels, but jumps appear only when travelling east, and a charging break of the right length looks the same. Instead, a minute gets a state only if every possible reading gives the same one. This recovers most of the time and never invents a state.
+
+## Rules that adapt to the export
+Settings and defects may differ between people. The date shift, the time zones and the heart rate interval are therefore measured in each export, and anything unrecognised is reported. Asking the user is the last resort, because most people cannot know how their files are written.
