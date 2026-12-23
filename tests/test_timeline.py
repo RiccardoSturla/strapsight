@@ -240,3 +240,19 @@ def test_missing_date_shift_explains_why() -> None:
 
     assert isinstance(result, NotCalculable)
     assert "nights" in result.reason
+
+
+def test_workouts_are_placed_in_universal_time() -> None:
+    tables = read(make_export(Person(days=21, trip=None)))
+    sport = pd.DataFrame(
+        {
+            "type": 1,
+            "startTime": ["2025-08-12 17:00:20+0000", "2030-01-01 10:00:00+0000"],
+            "sportTime(s)": [90, 600],
+        }
+    )
+    workout = build(tables | {"SPORT": sport}).minutes["workout"]
+    first = pd.Timestamp("2025-08-12 17:00", tz="UTC")
+    assert workout[workout].index.tolist() == [first, first + timedelta(minutes=1)]
+
+    assert not build(tables | {"SPORT": sport.iloc[:0]}).minutes["workout"].any()
