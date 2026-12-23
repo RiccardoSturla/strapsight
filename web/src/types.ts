@@ -1,0 +1,13 @@
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type Config = Schemas["Config"];
+export type Preferences = Schemas["PreferencesIn"];
+export type Settings = Preferences & { home_zone: string };
+export type Report = Schemas["ReportOut"];
+export type NotCalculable = Schemas["NotCalculableOut"];
+export type Interval = Schemas["IntervalOut"];
+export type Regularity = Schemas["RegularityOut"];
+export type SocialJetLag = Schemas["SocialJetLagOut"];
+export type SleepDebt = Schemas["SleepDebtOut"];
