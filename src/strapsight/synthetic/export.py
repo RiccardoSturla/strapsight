@@ -1,0 +1,241 @@
+"""Write a synthetic export with the same layout and defects as a real one."""
+
+import json
+from dataclasses import dataclass
+from datetime import timedelta
+from io import StringIO
+from pathlib import Path
+from typing import BinaryIO
+
+import numpy as np
+import pandas as pd
+import pyzipper
+from numpy.typing import NDArray
+
+from strapsight.synthetic.clock import local_labels
+from strapsight.synthetic.person import Night, Person, make_nights
+
+BYTE_ORDER_MARK = "\ufeff"
+FILE_TIMESTAMP = "1700000000000"
+
+# Files the analysis does not use. USER has an invented row, to test that it is never opened.
+UNUSED_FILES = {
+    "ACTIVITY": "date,steps,distance,runDistance,calories\n",
+    "ACTIVITY_STAGE": "date,start,stop,distance,calories,steps\n",
+    "BODY": "time,weight,height,bmi,fatRate,bodyWaterRate,boneMass,metabolism,muscleRate,"
+    "visceralFat\n",
+    "HEALTH_DATA": "date,time,arm,calf,chest,hip,thigh,waist\n",
+    "HEARTRATE": "time,heartRate\n",
+    "USER": "userId,gender,height,weight,nickName,avatar,birthday\n"
+    "0000000000,0,170.0,70.0,Synthetic Person,,1990-01\n",
+}
+
+SLEEP_CYCLE_MINUTES = 90
+WORKOUT_EVERY_DAYS = 3
+WORKOUT_MINUTES = 45
+WORKOUT_EXTRA_HEART_RATE = 45
+NAP_SHARE = 0.15
+NAP_MINUTES = 40
+
+
+@dataclass(frozen=True)
+class SyntheticExport:
+    """The files of an export, with the true values they were generated from."""
+
+    person: Person
+    nights: list[Night]
+    files: dict[str, str]
+    """Path inside the export, and text without the byte order mark."""
+
+    def write_folder(self, folder: Path) -> None:
+        """Write the export as an extracted folder."""
+        for name, text in self.files.items():
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(BYTE_ORDER_MARK + text, encoding="utf-8", newline="")
+
+    def write_zip(self, target: Path | BinaryIO, password: str | None = None) -> None:
+        """Write the export as a ZIP file, encrypted as Zepp does if there is a password."""
+        encryption = pyzipper.WZ_AES if password else None
+        with pyzipper.AESZipFile(
+            target, "w", pyzipper.ZIP_DEFLATED, encryption=encryption
+        ) as archive:
+            if password:
+                archive.setpassword(password.encode())
+            for name, text in self.files.items():
+                archive.writestr(name, BYTE_ORDER_MARK + text)
+
+
+def make_export(
+    person: Person | None = None, seed: int = 0, sleep_minute_shift_days: int = 1
+) -> SyntheticExport:
+    """Generate an export. The same arguments always give the same files.
+
+    Args:
+        person: Parameters of the invented person.
+        seed: Seed of the random generator.
+        sleep_minute_shift_days: Days added to the dates of SLEEP_MINUTE. The real export
+            examined so far has a shift of one day.
+    """
+    person = person or Person()
+    rng = np.random.default_rng(seed)
+    nights = make_nights(person, rng)
+    minutes = _simulate_minutes(person, nights, rng)
+
+    recorded = minutes[minutes["worn"]]
+    heart_rate = recorded[["date", "time", "heartRate"]]
+    steps = recorded.loc[recorded["steps"] > 0, ["date", "time", "steps"]]
+    tables = {
+        "ACTIVITY_MINUTE": steps,
+        "HEARTRATE_AUTO": heart_rate,
+        "SLEEP": _sleep_table(person, nights, minutes),
+        "SLEEP_MINUTE": _sleep_minute_table(recorded, heart_rate, sleep_minute_shift_days),
+        "SPORT": _sport_table(minutes),
+    }
+    texts = UNUSED_FILES | {name: _to_csv(table) for name, table in tables.items()}
+    files = {f"{name}/{name}_{FILE_TIMESTAMP}.csv": texts[name] for name in sorted(texts)}
+    return SyntheticExport(person, nights, files)
+
+
+def _simulate_minutes(
+    person: Person, nights: list[Night], rng: np.random.Generator
+) -> pd.DataFrame:
+    """Return one row per minute label: what the person did and what the strap measured."""
+    minutes = local_labels(person)
+    clock = minutes["time"].str.split(":", expand=True).astype(int)
+    hour = (clock[0] + clock[1] / 60).to_numpy()
+    day = pd.factorize(minutes["date"])[0]
+    days = day.max() + 1
+
+    minutes["stage"] = ""
+    minutes["worn"] = True
+    for night in nights:
+        asleep = slice(night.start, night.end - timedelta(minutes=1))
+        if night.recorded:
+            count = len(minutes.loc[asleep])
+            minutes.loc[asleep, "stage"] = _night_stages(count, rng)
+        else:
+            minutes.loc[asleep, "worn"] = False
+
+    nap = (rng.random(days) < NAP_SHARE)[day] & (hour >= 14) & (hour < 14 + NAP_MINUTES / 60)
+    minutes["nap"] = nap & (minutes["stage"] == "")
+    minutes.loc[minutes["nap"], "stage"] = "LIGHT"
+
+    charging = rng.random(days) < person.evening_charge_share
+    charge_start = rng.uniform(18, 20, days)
+    charge_end = charge_start + rng.uniform(0.75, 2, days)
+    minutes.loc[charging[day] & (hour >= charge_start[day]) & (hour < charge_end[day]), "worn"] = (
+        False
+    )
+
+    workout = (
+        (day % WORKOUT_EVERY_DAYS == 0) & (hour >= 16.5) & (hour < 16.5 + WORKOUT_MINUTES / 60)
+    )
+    minutes["workout"] = workout
+    rhythm = person.heart_rate_amplitude * np.cos(
+        2 * np.pi * (hour - person.heart_rate_peak_hour) / 24
+    )
+    noise = _correlated_noise(len(minutes), person.heart_rate_noise_sd, rng)
+    rate = person.heart_rate_mean + rhythm + noise + WORKOUT_EXTRA_HEART_RATE * workout
+    minutes["heartRate"] = np.clip(np.rint(rate), 35, 200).astype(int)
+
+    walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & (rng.random(len(hour)) < 0.2)
+    minutes["steps"] = np.where(walking | workout, rng.integers(5, 110, len(hour)), 0)
+    return minutes
+
+
+def _night_stages(count: int, rng: np.random.Generator) -> NDArray[np.str_]:
+    """Return a stage for each minute: a repeated cycle with two short awakenings."""
+    position = np.arange(count) % SLEEP_CYCLE_MINUTES
+    stages = np.select(
+        [position < 45, position < 65, position < 75], ["LIGHT", "DEEP", "LIGHT"], "REM"
+    )
+    for start in rng.integers(30, count - 30, size=2):
+        stages[start : start + rng.integers(1, 6)] = "WAKE"
+    return stages
+
+
+def _correlated_noise(count: int, sd: float, rng: np.random.Generator) -> NDArray[np.float64]:
+    """Return noise where each minute resembles the previous one, as in real heart rate."""
+    correlation = 0.9
+    steps = rng.normal(0, sd * np.sqrt(1 - correlation**2), count)
+    noise = np.empty(count)
+    value = rng.normal(0, sd)
+    for i, step in enumerate(steps):
+        value = correlation * value + step
+        noise[i] = value
+    return noise
+
+
+def _sleep_minute_table(
+    recorded: pd.DataFrame, heart_rate: pd.DataFrame, shift_days: int
+) -> pd.DataFrame:
+    """Shift the dates, then look up `hr` at the shifted date: the order a real export implies."""
+    table = recorded.loc[recorded["stage"] != "", ["date", "time", "stage"]].copy()
+    dates = pd.to_datetime(table["date"]) + pd.Timedelta(days=shift_days)
+    table["date"] = dates.dt.strftime("%Y-%m-%d")
+    table = table.merge(heart_rate, on=["date", "time"], how="left")
+    table["hr"] = table.pop("heartRate").astype("Int64")
+    table["respiratory_rate"] = ""
+    return table
+
+
+def _sleep_table(person: Person, nights: list[Night], minutes: pd.DataFrame) -> pd.DataFrame:
+    """Return one row per day, in UTC. A day without a recorded night has zero durations."""
+    recorded = {night.wake_date: night for night in nights if night.recorded}
+    nap_dates = set(minutes.loc[minutes["nap"] & minutes["worn"], "date"])
+    rows = []
+    for offset in range(person.days):
+        day = person.first_day + timedelta(days=offset)
+        night = recorded.get(day)
+        totals: dict[str, int] = {}
+        start = stop = f"{day} 00:00:00+0000"
+        if night:
+            stages = minutes.loc[night.start : night.end - timedelta(minutes=1), "stage"]
+            totals = {str(stage): count for stage, count in stages.value_counts().items()}
+            start = f"{night.start:%Y-%m-%d %H:%M:%S%z}"
+            stop = f"{night.end:%Y-%m-%d %H:%M:%S%z}"
+        rows.append(
+            {
+                "date": day.isoformat(),
+                "deepSleepTime": totals.get("DEEP", 0),
+                "shallowSleepTime": totals.get("LIGHT", 0),
+                "wakeTime": totals.get("WAKE", 0),
+                "start": start,
+                "stop": stop,
+                "REMTime": totals.get("REM", 0),
+                "naps": _naps_text() if day.isoformat() in nap_dates else "",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _naps_text() -> str:
+    """Return a nap with an unrelated date, a defect of the real files."""
+    nap = {"start": "2020-01-01 00:00:10+0000", "end": "2020-01-01 00:40:10+0000"}
+    return json.dumps([nap], separators=(",", ":"))
+
+
+def _sport_table(minutes: pd.DataFrame) -> pd.DataFrame:
+    """Return one row per workout. Distance is sometimes missing and written as -1."""
+    workouts = minutes[minutes["workout"]]
+    groups = workouts.index.to_series().groupby(workouts["date"])
+    starts = pd.DatetimeIndex(groups.min())
+    return pd.DataFrame(
+        {
+            "type": 1,
+            "startTime": starts.strftime("%Y-%m-%d %H:%M:%S%z"),
+            "sportTime(s)": groups.size().to_numpy() * 60,
+            "maxPace(/meter)": 0.0,
+            "minPace(/meter)": 0.0,
+            "distance(m)": np.where(np.arange(len(starts)) % 4 == 0, -1.0, 5000.0),
+            "avgPace(/meter)": 0.0,
+            "calories(kcal)": 300.0,
+        }
+    )
+
+
+def _to_csv(table: pd.DataFrame) -> str:
+    buffer = StringIO()
+    table.to_csv(buffer, index=False, lineterminator="\n", doublequote=False, escapechar="\\")
+    return buffer.getvalue()
