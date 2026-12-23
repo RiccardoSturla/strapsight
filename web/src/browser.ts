@@ -46,7 +46,29 @@ function stop() {
   waiting.clear();
 }
 
+let copy: Promise<unknown> | null = null;
+
+/** Keep the app on the device. Without a copy it still works, but needs a connection. */
+async function keepCopy() {
+  try {
+    const registration = await navigator.serviceWorker.register("service-worker.js");
+    const first = registration.active ? null : registration.installing;
+    // Python then starts from the copy, and is not downloaded twice
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        if (!first || first.state === "activated" || first.state === "redundant") resolve();
+      };
+      first?.addEventListener("statechange", done);
+      done();
+    });
+  } catch {
+    // For example in a private window, or without enough space
+  }
+}
+
 async function ask(question: Omit<Question, "id" | "engine">): Promise<string> {
+  copy ??= keepCopy();
+  await copy;
   worker ??= start();
   const id = ++last;
   const engine = new URL("engine/", document.baseURI).href;

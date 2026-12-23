@@ -1,4 +1,6 @@
-"""Add Python to the browser version: `npm run build:browser` runs this after Vite.
+"""Complete the browser version with Python and a copy for offline use.
+
+`npm run build:browser` runs this after Vite.
 
 Everything the page needs ends up in `dist-browser`, so that it never contacts another site.
 Downloads are checked against the hashes in `pyodide-lock.json` and `uv.lock`.
@@ -17,7 +19,8 @@ WEB = Path(__file__).parents[1]
 ROOT = WEB.parent
 PYODIDE = WEB / "node_modules" / "pyodide"
 CACHE = WEB / "node_modules" / ".cache" / "strapsight"
-ENGINE = WEB / "dist-browser" / "engine"
+DIST = WEB / "dist-browser"
+ENGINE = DIST / "engine"
 
 RUNTIME = [
     "pyodide.mjs",
@@ -80,9 +83,33 @@ def python_code() -> None:
             target.write(path, path.relative_to(ROOT / "src"))
 
 
+def offline_copy() -> None:
+    """Add the manifest and icons, then tell the service worker which files to keep."""
+    source = Path(__file__).parent
+    shutil.copy(source / "manifest.webmanifest", DIST)
+    shutil.copytree(source / "icons", DIST / "icons")
+    files = {
+        path.relative_to(DIST).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(DIST.rglob("*"))
+        if path.is_file()
+    }
+    version = hashlib.sha256(json.dumps(files).encode()).hexdigest()[:12]
+    names = ["./" if name == "index.html" else name for name in files]
+    code = (source / "service-worker.js").read_text("utf-8")
+    for before, after in (
+        ('VERSION = "development"', f'VERSION = "{version}"'),
+        ("FILES = []", f"FILES = {json.dumps(names)}"),
+    ):
+        if before not in code:
+            raise SystemExit(f"service-worker.js has no {before}")
+        code = code.replace(before, after)
+    (DIST / "service-worker.js").write_text(code, "utf-8")
+
+
 if __name__ == "__main__":
     ENGINE.mkdir(parents=True)
     compiled_libraries()
     python_code()
-    size = sum(file.stat().st_size for file in ENGINE.parent.rglob("*") if file.is_file())
-    print(f"{ENGINE.parent.name}: {size / 1e6:.0f} MB")
+    offline_copy()
+    size = sum(file.stat().st_size for file in DIST.rglob("*") if file.is_file())
+    print(f"{DIST.name}: {size / 1e6:.0f} MB")

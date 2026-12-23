@@ -9,6 +9,8 @@ A Zepp export holds months of health data: when you sleep, when you are away fro
 4. It sends the report back, then releases the file and the password.
 5. When you change a setting, the browser sends the file again, because nothing was kept.
 
+In the version that runs inside the browser there is no second step: Python works in the page, so the file is not sent to any server. The website only delivers the app.
+
 "Close it" at the top of the page, or closing the page itself, makes the browser forget the file. Your ZIP stays where you saved it: Strapsight does not change or delete it.
 
 ## What is guaranteed, and how it is checked
@@ -26,12 +28,20 @@ A Zepp export holds months of health data: when you sleep, when you are away fro
 | The page loads nothing from other servers | `test_answers_are_not_cached_and_pages_load_nothing_from_outside` |
 | The browser is told not to store the report | The same test |
 
+For the version inside the browser, `web/browser/check.mjs` uses the real page in Chrome and checks that:
+- nothing is sent while an export is analysed;
+- neither the page nor Python can contact another site;
+- it also works with the website switched off.
+
+The copy that the browser keeps for offline use holds only the files of the app.
+
 The tests are in `tests/test_api.py` and `tests/test_export.py`, the container checks in `.github/workflows/ci.yaml`.
 
 ## What it cannot protect
 - **Your computer.** Other people who use it, other programs and browser extensions may see the file or the open page.
 - **Memory moved to disk.** When memory runs low, the operating system may write part of it to disk. Strapsight cannot prevent that; an encrypted disk helps.
 - **Other ways to start it.** The limit to this computer comes from `compose.yaml`, or from the default settings without Docker. Changing the address or the port mapping can open the app to your network.
+- **The website, in the version inside the browser.** Whoever controls the site can change the app that it delivers. Use an address that you trust, or your own.
 - **A copy that you share.** A screenshot of the report is health data too.
 
 Strapsight has no code that contacts other computers while it runs, but nothing blocks the container from doing so. Building it downloads the base images and the libraries.
