@@ -125,11 +125,11 @@ shortfall per night = target − mean sleep per day, over valid days in the last
 sleep debt          = shortfall per night × number of valid days
 ```
 
-Sleep includes all episodes assigned to that day, naps included. Longer nights offset shorter ones. A negative result is shown as a surplus.
+A night counts for the day of waking up, a nap for the day on which it happens. Naps are included and also shown apart, because the strap can record false ones. Days on trips count too. Longer nights offset shorter ones. A negative result is shown as a surplus.
 
 - **Target:** a visible setting, 8 hours by default. The result is always shown for 7, 8 and 9 hours too, because the target matters more than any other source of uncertainty.
-- **Minimum data†:** 11 valid days out of 14. A missing night is missing, never zero hours.
-- **Limits:** the export cannot reveal how much sleep a person needs, and needs differ between people [4]. Whether extra sleep fully repays lost sleep is an assumption.
+- **Minimum data†:** 11 valid days out of 14, where a valid day has a recorded night. A missing night is missing, never zero hours.
+- **Limits:** the export cannot reveal how much sleep a person needs, and needs differ between people [4]. Whether extra sleep fully repays lost sleep is an assumption. A night cut short by an empty battery looks like a short night. A nap on a day of travel between time zones can be missed.
 - **Sources:** we found no original paper that defines this exact sum, so it is presented as a simple indicator and not as a validated measure. A 14-day window matches the length of the experiment in Van Dongen et al. 2003 [5], which estimated a limit of 15.84 hours awake per day, or about 8.2 hours of sleep. The consensus recommendation for adults is 7 hours or more [6].
 
 ### 3.4 Daily heart rate rhythm
