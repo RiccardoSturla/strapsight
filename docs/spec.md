@@ -109,10 +109,11 @@ MSF, MSW = mean midpoint of sleep on free days and on workdays
 midpoint = start + (end − start) / 2, local time
 ```
 
-The sign is kept: positive means later on free days. A night belongs to the day on which it ends. Free days default to Saturday and Sunday. The user can change the weekdays and add date ranges such as holidays.
+The sign is kept: positive means later on free days. A night belongs to the day on which it ends. Midpoints are hours since local midnight, so a clock change during the night does not move them. Nights on trips are left out. Free days default to Saturday and Sunday. The user can change the weekdays and add date ranges such as holidays.
 
 - **Minimum data†:** 8 free nights and 20 work nights.
 - **Shown:** the difference with its interval, and the distribution of midpoints in both groups.
+- **Interval:** in simulations it contains the true difference in about 81% of cases with 5 weeks of data, 90% with 2 months and 95% with a year. With little data it is too narrow.
 - **Limits:** the original definition assumes no alarm clock on free days, which the export cannot tell. Irregular shifts make the metric unsuitable. The difference also partly reflects catching up on sleep.
 - **Sources:** concept from Wittmann et al. 2006 [2]; formula from Roenneberg et al. 2019 [3].
 
