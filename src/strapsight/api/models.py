@@ -1,0 +1,339 @@
+"""The JSON that the API accepts and returns."""
+
+from datetime import date, datetime
+from typing import Annotated, Any, Literal, Self
+from zoneinfo import ZoneInfo, available_timezones
+
+import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
+from strapsight.metrics.regularity import SleepRegularity
+from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt
+from strapsight.metrics.social_jet_lag import SATURDAY, SUNDAY, FreeDays, SocialJetLag
+from strapsight.quality import QualityReport
+from strapsight.report import Preferences, Report
+from strapsight.result import NotCalculable
+
+Weekday = Annotated[int, Field(ge=0, le=6, description="0 is Monday")]
+
+
+class Period(BaseModel):
+    """Consecutive days, first and last included."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    first: date
+    last: date
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        if self.first > self.last:
+            raise ValueError("a period ends before it starts")
+        return self
+
+
+class PreferencesIn(BaseModel):
+    """What the user can choose."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    free_weekdays: set[Weekday] = {SATURDAY, SUNDAY}
+    holidays: list[Period] = Field(default=[], max_length=100)
+    sleep_target: float = Field(default=DEFAULT_TARGET_HOURS, ge=4, le=12)
+    first_day: date | None = None
+    last_day: date | None = None
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        if self.first_day and self.last_day and self.first_day > self.last_day:
+            raise ValueError("the period ends before it starts")
+        return self
+
+    def to_preferences(self) -> Preferences:
+        """Convert to the settings of the analysis package."""
+        holidays = tuple((period.first, period.last) for period in self.holidays)
+        return Preferences(
+            free_days=FreeDays(frozenset(self.free_weekdays), holidays),
+            sleep_target=self.sleep_target,
+            first_day=self.first_day,
+            last_day=self.last_day,
+        )
+
+
+class SettingsIn(PreferencesIn):
+    """Preferences, and the home time zone of the person who made the export."""
+
+    home_zone: str
+
+    @field_validator("home_zone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        if value not in available_timezones():
+            raise ValueError("unknown time zone")
+        return value
+
+    def zone(self) -> ZoneInfo:
+        """Return the home time zone."""
+        return ZoneInfo(self.home_zone)
+
+
+class Config(BaseModel):
+    """What the interface needs to know before anything else."""
+
+    mode: Literal["demo", "private"]
+    max_upload_bytes: int
+
+
+class Problem(BaseModel):
+    """Why a request failed. It never repeats what was sent."""
+
+    detail: str
+
+
+class NotCalculableOut(BaseModel):
+    """Takes the place of a result when the data do not support one."""
+
+    status: Literal["not_calculable"] = "not_calculable"
+    reason: str
+
+
+class IntervalOut(BaseModel):
+    """A value with its 95% interval."""
+
+    value: float
+    low: float
+    high: float
+
+
+class TrendPoint(BaseModel):
+    """A value that belongs to a date, or null if it could not be computed."""
+
+    date: date
+    value: float | None
+
+
+class RegularityOut(BaseModel):
+    """Sleep Regularity Index, from -100 to 100."""
+
+    status: Literal["ok"] = "ok"
+    index: IntervalOut
+    day_pairs: int
+    away_day_pairs: int
+    trend: list[TrendPoint]
+
+
+class MidpointOut(BaseModel):
+    """The midpoint of one night, in hours since local midnight."""
+
+    date: date
+    midpoint: float
+    free: bool
+
+
+class SocialJetLagOut(BaseModel):
+    """Midpoint of sleep on free days minus workdays, in hours."""
+
+    status: Literal["ok"] = "ok"
+    difference: IntervalOut
+    free_midpoint: float
+    work_midpoint: float
+    nights: list[MidpointOut]
+
+
+class TargetOut(BaseModel):
+    """Sleep debt for one target, in hours."""
+
+    target: float
+    value: float
+
+
+class SleepDebtOut(BaseModel):
+    """Hours of sleep missing over the last 14 days. Negative for a surplus."""
+
+    status: Literal["ok"] = "ok"
+    value: float
+    target: float
+    by_target: list[TargetOut]
+    mean_sleep: float
+    nap_hours: float
+    valid_days: int
+    daily_sleep: list[TrendPoint]
+    trend: list[TrendPoint]
+
+
+class CurvePoint(BaseModel):
+    """The average day at one local hour, in beats per minute."""
+
+    hour: float
+    observed: float | None
+    fitted: float
+
+
+class RhythmOut(BaseModel):
+    """A 24-hour cosine fitted to heart rate."""
+
+    status: Literal["ok"] = "ok"
+    mean: IntervalOut
+    amplitude: IntervalOut
+    peak_hour: IntervalOut
+    explained: float
+    days: int
+    curve: list[CurvePoint]
+
+
+class DayOut(BaseModel):
+    """How much of a local date is known."""
+
+    date: date
+    known: float
+    night: bool
+    away: bool
+    problem: str
+
+
+class ZoneOut(BaseModel):
+    """Consecutive nights with the same UTC offset, in minutes."""
+
+    first_night: date
+    last_night: date
+    nights: int
+    utc_offset: int
+    away: bool
+
+
+class DateShiftOut(BaseModel):
+    """How many days late SLEEP_MINUTE was dated, with the evidence."""
+
+    days: int
+    matching_nights: int
+    compared_nights: int
+    steps_minutes_asleep: int | None
+
+
+class QualityOut(BaseModel):
+    """What the export covers, what is missing, and why."""
+
+    days: list[DayOut]
+    zones: list[ZoneOut]
+    date_shift: DateShiftOut
+    recording_interval: int
+    one_sided_nights: int
+    unplaced_nights: int
+    unworn_episodes: int
+
+
+class NightOut(BaseModel):
+    """A night in local time, by date of waking up."""
+
+    date: date
+    start: datetime
+    end: datetime
+    away: bool
+
+
+class ReportOut(BaseModel):
+    """The quality of the data and every metric."""
+
+    status: Literal["ok"] = "ok"
+    quality: QualityOut
+    nights: list[NightOut]
+    regularity: Annotated[RegularityOut | NotCalculableOut, Field(discriminator="status")]
+    social_jet_lag: Annotated[SocialJetLagOut | NotCalculableOut, Field(discriminator="status")]
+    sleep_debt: Annotated[SleepDebtOut | NotCalculableOut, Field(discriminator="status")]
+    rhythm: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
+    rhythm_with_workouts: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
+
+
+AnalysisOut = Annotated[ReportOut | NotCalculableOut, Field(discriminator="status")]
+
+
+def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
+    """Convert a report to its JSON form."""
+    if isinstance(report, NotCalculable):
+        return NotCalculableOut(reason=report.reason)
+    return ReportOut(
+        quality=_quality(report.quality),
+        nights=[NightOut(**row) for row in _rows(report.nights, "date")],
+        regularity=_regularity(report.regularity),
+        social_jet_lag=_social_jet_lag(report.social_jet_lag),
+        sleep_debt=_sleep_debt(report.sleep_debt),
+        rhythm=_rhythm(report.rhythm),
+        rhythm_with_workouts=_rhythm(report.rhythm_with_workouts),
+    )
+
+
+def _quality(quality: QualityReport) -> QualityOut:
+    return QualityOut(
+        days=[DayOut(**row) for row in _rows(quality.days, "date")],
+        zones=[ZoneOut(**vars(zone)) for zone in quality.zones],
+        date_shift=DateShiftOut(**vars(quality.date_shift)),
+        recording_interval=quality.recording_interval,
+        one_sided_nights=quality.one_sided_nights,
+        unplaced_nights=quality.unplaced_nights,
+        unworn_episodes=quality.unworn_episodes,
+    )
+
+
+def _regularity(result: SleepRegularity | NotCalculable) -> RegularityOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return RegularityOut(
+        index=IntervalOut(value=result.value, low=result.low, high=result.high),
+        day_pairs=result.day_pairs,
+        away_day_pairs=result.away_day_pairs,
+        trend=_trend(result.trend),
+    )
+
+
+def _social_jet_lag(result: SocialJetLag | NotCalculable) -> SocialJetLagOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return SocialJetLagOut(
+        difference=IntervalOut(value=result.value, low=result.low, high=result.high),
+        free_midpoint=result.free_midpoint,
+        work_midpoint=result.work_midpoint,
+        nights=[MidpointOut(**row) for row in _rows(result.midpoints, "date")],
+    )
+
+
+def _sleep_debt(result: SleepDebt | NotCalculable) -> SleepDebtOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return SleepDebtOut(
+        value=result.value,
+        target=result.target,
+        by_target=[TargetOut(target=t, value=value) for t, value in result.by_target.items()],
+        mean_sleep=result.mean_sleep,
+        nap_hours=result.nap_hours,
+        valid_days=result.valid_days,
+        daily_sleep=_trend(result.daily_sleep),
+        trend=_trend(result.trend),
+    )
+
+
+def _rhythm(result: HeartRateRhythm | NotCalculable) -> RhythmOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return RhythmOut(
+        mean=_interval(result.mean),
+        amplitude=_interval(result.amplitude),
+        peak_hour=_interval(result.peak_hour),
+        explained=result.explained,
+        days=result.days,
+        curve=[CurvePoint(**row) for row in _rows(result.curve, "hour")],
+    )
+
+
+def _interval(estimate: Estimate) -> IntervalOut:
+    return IntervalOut(value=estimate.value, low=estimate.low, high=estimate.high)
+
+
+def _trend(series: pd.Series[float]) -> list[TrendPoint]:
+    return [TrendPoint(**row) for row in _rows(series.to_frame("value"), "date")]
+
+
+def _rows(table: pd.DataFrame, index: str) -> list[dict[str, Any]]:
+    """Return one dictionary per row, index included. Missing values become null in JSON."""
+    rows = table.rename_axis(index).reset_index().to_dict("records")
+    return [{str(name): value for name, value in row.items()} for row in rows]

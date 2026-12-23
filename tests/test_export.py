@@ -5,6 +5,7 @@ import pytest
 import pyzipper
 
 from strapsight.ingest.export import TABLES, ExportError, read_export
+from strapsight.synthetic import SyntheticExport
 
 BOM = "\ufeff"
 PASSWORD = "correct horse"
@@ -130,3 +131,14 @@ def test_unexpected_format_is_explained_without_values(text: str) -> None:
 
     assert str(error.value) == "The HEARTRATE_AUTO file does not have the expected format."
     assert error.value.__suppress_context__
+
+
+def test_huge_file_inside_a_small_zip_is_refused(
+    export: SyntheticExport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    buffer = BytesIO()
+    export.write_zip(buffer)
+    monkeypatch.setattr("strapsight.ingest.export.MAX_TABLE_BYTES", 1000)
+
+    with pytest.raises(ExportError, match="too large"):
+        read_export(buffer)

@@ -8,11 +8,17 @@ license-files = ["LICENSE"]
 authors = [{ name = "Riccardo Sturla" }]
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "fastapi>=0.168.4",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
+    "python-multipart>=0.0.37",
     "pyzipper>=0.4.0",
     "tzdata>=2026.6",
+    "uvicorn>=0.58.0",
 ]
+
+[project.scripts]
+strapsight = "strapsight.api.__main__:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -47,6 +53,7 @@ filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",
     "pre-commit>=4.7.0",
