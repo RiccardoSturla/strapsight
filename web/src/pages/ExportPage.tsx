@@ -9,6 +9,7 @@ export interface Export {
 
 interface Props {
   config: Config;
+  inBrowser: boolean;
   settings: Settings;
   /** Whether an export is already open. */
   open: boolean;
@@ -19,7 +20,7 @@ export function ExportPage(props: Props) {
   return props.config.mode === "private" ? <PrivatePage {...props} /> : <DemoPage />;
 }
 
-function PrivatePage({ config, settings, open, onOpen }: Props) {
+function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [draft, setDraft] = useState(settings);
@@ -84,13 +85,20 @@ function PrivatePage({ config, settings, open, onOpen }: Props) {
         </form>
       </div>
       <div className="promise">
-        <h2>The file stays on this computer</h2>
+        <h2>The file stays on this {inBrowser ? "device" : "computer"}</h2>
         <p>
-          Strapsight runs here, not on a website. It reads the file in memory, shows the report and
-          keeps nothing: close the page and it is gone.
+          {inBrowser
+            ? "The website delivers the app, then your browser does all the work."
+            : "Strapsight runs here, not on a website."}{" "}
+          It reads the file in memory, shows the report and keeps nothing: close the page and it is
+          gone.
         </p>
         <p>The file with your Zepp profile is never opened.</p>
-        <p>No connection needed. You can switch off the internet and it works the same.</p>
+        <p>
+          {inBrowser
+            ? "The page is not allowed to contact other websites. Once it is ready, you can switch off the internet and it works the same."
+            : "No connection needed. You can switch off the internet and it works the same."}
+        </p>
         {!open && (
           <p>
             <a href="#sleep">Look at the demo first</a>

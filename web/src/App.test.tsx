@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { server } from "./api";
+import type { Backend } from "./backend";
 import { makeReport } from "./fixture";
 
 const requests: { path: string; body: unknown }[] = [];
@@ -28,7 +30,7 @@ beforeEach(() => {
 const open = (name: string) => userEvent.click(screen.getByRole("link", { name }));
 
 it("shows one bar per night and every metric with its range", async () => {
-  const { container } = render(<App />);
+  const { container } = render(<App backend={server} />);
   await screen.findByRole("heading", { name: /1 September 2025 to 21 September 2025/ });
 
   expect(container.querySelectorAll("rect.night")).toHaveLength(21);
@@ -44,7 +46,7 @@ it("shows one bar per night and every metric with its range", async () => {
 });
 
 it("tells free days apart by shape and position, not only by color", async () => {
-  const { container } = render(<App />);
+  const { container } = render(<App backend={server} />);
   await userEvent.click(await screen.findByRole("tab", { name: /jet lag/ }));
 
   expect(container.querySelectorAll(".actogram path.free")).toHaveLength(4);
@@ -54,7 +56,7 @@ it("tells free days apart by shape and position, not only by color", async () =>
 });
 
 it("changes the target without asking the server again", async () => {
-  render(<App />);
+  render(<App backend={server} />);
   await userEvent.click(await screen.findByRole("tab", { name: /debt/ }));
   await userEvent.click(screen.getByRole("button", { name: "7 h" }));
 
@@ -63,7 +65,7 @@ it("changes the target without asking the server again", async () => {
 });
 
 it("reads nights with the arrow keys", async () => {
-  render(<App />);
+  render(<App backend={server} />);
   const chart = await screen.findByRole("slider");
   chart.focus();
   await userEvent.keyboard("{ArrowRight}{ArrowLeft}");
@@ -74,7 +76,7 @@ it("reads nights with the arrow keys", async () => {
 });
 
 it("keeps the touched point selected until something else is touched", async () => {
-  const { container } = render(<App />);
+  const { container } = render(<App backend={server} />);
   const touch = { pointerType: "touch", clientX: 600, clientY: 100 };
   const nights = await screen.findByRole("slider");
   const trend = container.querySelector(".plot svg") as Element;
@@ -94,7 +96,7 @@ it("keeps the touched point selected until something else is touched", async () 
 });
 
 it("follows the mouse and lets go when it leaves", async () => {
-  const { container } = render(<App />);
+  const { container } = render(<App backend={server} />);
   const nights = await screen.findByRole("slider");
   fireEvent.pointerMove(nights, { pointerType: "mouse", clientX: 600 });
   expect(container.querySelector(".tooltip")).toBeTruthy();
@@ -105,7 +107,7 @@ it("follows the mouse and lets go when it leaves", async () => {
 it("explains a result that cannot be calculated", async () => {
   const reason = "5 of 8 nights before free days needed";
   answer = makeReport({ social_jet_lag: { status: "not_calculable", reason } });
-  render(<App />);
+  render(<App backend={server} />);
   const tab = await screen.findByRole("tab", { name: /jet lag/ });
   expect(tab.textContent).toContain("Not calculable");
   await userEvent.click(tab);
@@ -114,7 +116,7 @@ it("explains a result that cannot be calculated", async () => {
 });
 
 it("sends the settings and keeps the report if they are refused", async () => {
-  render(<App />);
+  render(<App backend={server} />);
   await screen.findByRole("tab", { name: /debt/ });
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
   const dialog = within(screen.getByRole("dialog"));
@@ -138,7 +140,7 @@ it("sends the settings and keeps the report if they are refused", async () => {
 });
 
 it("shows the heart rate rhythm, and the reason when workouts leave too few days", async () => {
-  render(<App />);
+  render(<App backend={server} />);
   await screen.findByRole("tab", { name: /debt/ });
   await open("Heart rate");
   await screen.findByText("Explained by the wave");
@@ -150,7 +152,7 @@ it("shows the heart rate rhythm, and the reason when workouts leave too few days
 });
 
 it("says which days are incomplete and why", async () => {
-  render(<App />);
+  render(<App backend={server} />);
   await screen.findByRole("tab", { name: /debt/ });
   await open("Data quality");
   await screen.findByRole("heading", { name: "20 of 21 days have enough data" });
@@ -161,9 +163,43 @@ it("says which days are incomplete and why", async () => {
 
 it("has no place to choose a file in the demo", async () => {
   location.hash = "#export";
-  const { container } = render(<App />);
+  const { container } = render(<App backend={server} />);
   await screen.findByText(/cannot receive files/);
   expect(container.querySelector("input[type=file]")).toBeNull();
+});
+
+describe("Python in the browser", () => {
+  const backend = (ready: Promise<unknown>): Backend => ({
+    inBrowser: true,
+    config: async () => ({ mode: "private", max_upload_bytes: 1000 }),
+    ready: () => ready,
+    demo: async () => makeReport(),
+    analyse: async () => makeReport(),
+  });
+
+  it("says that it is getting ready, and never mentions a computer", async () => {
+    let start = () => {};
+    const ready = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    const { container } = render(<App backend={backend(ready)} />);
+    await screen.findByLabelText("ZIP file");
+    expect(screen.getByRole("status").textContent).toContain("Getting Python ready");
+
+    start();
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(container.textContent).toContain("The file stays on this device");
+    expect(container.textContent).not.toContain("computer");
+    await open("Methods");
+    await screen.findByText(/never sent anywhere/);
+    expect(container.textContent).not.toContain("computer");
+  });
+
+  it("explains that Python could not start", async () => {
+    render(<App backend={backend(Promise.reject(new Error("Python stopped")))} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Python stopped");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });
 
 describe("private mode", () => {
@@ -180,7 +216,7 @@ describe("private mode", () => {
     );
 
   async function upload() {
-    const view = render(<App />);
+    const view = render(<App backend={server} />);
     await userEvent.upload(await screen.findByLabelText("ZIP file"), file);
     await userEvent.type(screen.getByLabelText(/ZIP password/), "secret");
     await userEvent.click(screen.getByLabelText("Fri"));
@@ -216,7 +252,7 @@ describe("private mode", () => {
   });
 
   it("stays on the form when the file cannot be read", async () => {
-    render(<App />);
+    render(<App backend={server} />);
     await userEvent.upload(await screen.findByLabelText("ZIP file"), file);
     answer = { detail: "The ZIP is protected: the password is missing or wrong." };
     status = 400;
@@ -229,7 +265,7 @@ describe("private mode", () => {
   });
 
   it("refuses a file that is too large before sending it", async () => {
-    render(<App />);
+    render(<App backend={server} />);
     const input = await screen.findByLabelText("ZIP file");
     await userEvent.upload(input, new File(["x".repeat(1001)], "large.zip"));
     const button = screen.getByRole<HTMLButtonElement>("button", { name: "Analyse the export" });

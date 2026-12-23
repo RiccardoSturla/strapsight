@@ -182,9 +182,10 @@ strapsight/
     metrics/       one module per metric, plus the shared bootstrap
     synthetic/     synthetic export generator
     report.py      runs everything and returns one result object
-    api/           FastAPI layer
+    api/           FastAPI layer, and the same answers without a server
   tests/
   web/             React + TypeScript
+    browser/       build and check of the version without a server
   docs/            methods, privacy, decisions
   .github/workflows/
   Dockerfile  compose.yaml  pyproject.toml  uv.lock
@@ -193,6 +194,8 @@ strapsight/
 - The analysis package does not depend on the API and can be used from a notebook.
 - One container serves both the API and the built interface. Python 3.14, pandas, NumPy and pyzipper.
 - `compose.yaml` has one service per mode. `docker compose up` starts the demo; private mode must be named.
+
+The interface has two backends with the same answers: the server, and Python in a web worker (`npm run build:browser`). The second is made of plain files that any web host can serve, and works like private mode.
 
 | Endpoint | Demo | Private |
 |---|---|---|
