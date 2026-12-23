@@ -30,6 +30,9 @@ TABLES: dict[str, dict[str, str]] = {
 OPTIONAL_TABLES = {"HEARTRATE_AUTO", "ACTIVITY_MINUTE", "SPORT"}
 """Tables that may be missing: some results still make sense without them."""
 
+MAX_TABLE_BYTES = 200 * 1024 * 1024
+"""One year takes about 10 MB per table. A small ZIP can hide a huge file, so size is limited."""
+
 
 class ExportError(Exception):
     """The export cannot be read. The message is safe to show: it holds no user data."""
@@ -78,6 +81,8 @@ def _read_zip(source: Path | BinaryIO, password: str | None) -> dict[str, pd.Dat
             if name is None:
                 tables[table] = _empty_table(table)
                 continue
+            if archive.getinfo(name).file_size > MAX_TABLE_BYTES:
+                raise ExportError(f"The {table} file is too large.")
             with archive.open(name) as file:
                 tables[table] = _read_table(table, file)
         return tables
