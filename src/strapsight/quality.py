@@ -43,6 +43,8 @@ class QualityReport:
     """Usual minutes between two heart rate records."""
     one_sided_nights: int
     unplaced_nights: int
+    unworn_episodes: int
+    """Sleep recorded while the strap was not worn, and left out."""
 
 
 def assess_quality(timeline: Timeline) -> QualityReport:
@@ -75,6 +77,7 @@ def assess_quality(timeline: Timeline) -> QualityReport:
         recording_interval=timeline.recording_interval,
         one_sided_nights=int(nights["one_sided"].sum()),
         unplaced_nights=timeline.unplaced_nights,
+        unworn_episodes=timeline.unworn_episodes,
     )
 
 

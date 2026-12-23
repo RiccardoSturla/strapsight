@@ -187,6 +187,39 @@ def test_less_frequent_heart_rate_still_shows_wear(interval: int) -> None:
     assert same > 0.99
 
 
+@pytest.mark.parametrize("share_with_heart_rate", [0.0, 0.4, 0.6])
+def test_sleep_recorded_on_the_charger_is_not_sleep(share_with_heart_rate: float) -> None:
+    tables = read(make_export(Person(days=21, trip=None), sleep_minute_shift_days=0))
+    charging = pd.date_range("2025-08-12 19:00", periods=50, freq="min")
+    labels = pd.DataFrame(
+        {"date": charging.strftime("%Y-%m-%d"), "time": charging.strftime("%H:%M")}
+    )
+    false_nap = labels.assign(stage="LIGHT")
+    heart_rate = tables["HEARTRATE_AUTO"]
+    removed = labels.iloc[int(50 * share_with_heart_rate) :]
+    off = (heart_rate["date"] + heart_rate["time"]).isin(removed["date"] + removed["time"])
+    added = labels.assign(heartRate=60)
+    kept = pd.concat([heart_rate[~off], added.iloc[: 50 - len(removed)]]).drop_duplicates(
+        ["date", "time"]
+    )
+    timeline = build(
+        tables
+        | {
+            "SLEEP_MINUTE": pd.concat([tables["SLEEP_MINUTE"], false_nap], ignore_index=True),
+            "HEARTRATE_AUTO": kept.reset_index(drop=True),
+        }
+    )
+    start = pd.Timestamp("2025-08-12 17:00", tz="UTC")
+    found = states(timeline, start, start + timedelta(minutes=50))
+
+    if share_with_heart_rate > 0.5:
+        assert (timeline.unworn_episodes, found) == (0, {"asleep"})
+    else:
+        assert timeline.unworn_episodes == 1
+        assert "asleep" not in found
+        assert "unknown" in found
+
+
 def test_export_without_heart_rate_keeps_the_nights(
     export: SyntheticExport, tables: dict[str, pd.DataFrame]
 ) -> None:
