@@ -36,6 +36,7 @@ class Timeline:
     - `state`: "asleep", "awake" or "unknown". Unknown never means awake.
     - `heart_rate`: missing when nothing was recorded, or its exact time is not known.
     - `utc_offset`: minutes to add for local time, missing while the time zone is not known.
+    - `workout`: whether a workout was recorded.
     """
 
     nights: pd.DataFrame
@@ -117,7 +118,19 @@ def build_timeline(
     )
     minutes = _combine(records, _find_stays(nights))
     _add_clock_change_days(minutes, table[clock_change], nights, interval)
+    minutes["workout"] = _find_workouts(tables["SPORT"], pd.DatetimeIndex(minutes.index))
     return Timeline(minutes, nights, shift, unplaced, interval, unworn)
+
+
+def _find_workouts(sport: pd.DataFrame, index: pd.DatetimeIndex) -> NDArray[np.bool_]:
+    """Return whether each minute belongs to a workout. Their start is in UTC."""
+    start = pd.to_datetime(sport["startTime"], utc=True)
+    end = start + pd.to_timedelta(sport["sportTime(s)"], unit="s")
+    workout = np.zeros(len(index), dtype=bool)
+    first, last = index.searchsorted(start.dt.floor("min")), index.searchsorted(end)
+    for begin, stop in zip(first, last, strict=True):
+        workout[begin:stop] = True
+    return workout
 
 
 def _drop_unworn_sleep(
