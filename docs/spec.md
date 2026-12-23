@@ -141,13 +141,15 @@ y(t) = M + A cos(2πt/24 + φ) + e(t)
 A = √(β² + γ²)      φ = atan2(−γ, β)      peak time = −φ × 24 / 2π  (mod 24)
 ```
 
-Heart rate is averaged into 15-minute bins and the model is fitted to each day by least squares. `M`, `β` and `γ` are averaged across days, and amplitude and peak time come from those averages. This adapts the published population-mean method, using days in place of people.
+Heart rate is averaged into 15-minute bins, or 30-minute bins if the strap records less often, and the model is fitted to each day by least squares. `M`, `β` and `γ` are averaged across days, and amplitude and peak time come from those averages. This adapts the published population-mean method, using days in place of people.
 
 Minutes inside a workout and in the following 60 minutes† are excluded from the main result. The result with workouts included is shown next to it.
 
 - **Minimum data†:** a day needs 80% of its bins and no gap over 3 hours; the metric needs 14 such days.
-- **Shown:** mean level, amplitude and peak time with intervals, and the fitted curve over the observed average day. The curve makes a poor fit visible.
+- **Shown:** mean level, amplitude and peak time with intervals, the fitted curve over the observed average day, and the share of the variation of that day that the curve explains. When it is low, the real peaks are elsewhere and the peak time is only the centre of the higher part of the day.
 - **Limits:** a single cosine is a rough shape for heart rate. Activity, meals and sleep drive the curve, so it does not measure the body clock. Minute data have correlated residuals, which would make standard intervals too narrow [7]; this is why the bootstrap works on whole days.
+- **Interval:** in simulations with moderately similar consecutive days it contains the true value in about 81% of cases with a month of data, 86% with 2 months and 92% with a year.
+- **Trips** are left out.
 - **Source:** Cornelissen 2014 [7].
 
 ### 3.5 Not calculable
