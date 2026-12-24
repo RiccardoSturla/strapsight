@@ -40,7 +40,7 @@ export function Age(props: { value: number | null; onChange: (value: number | nu
         value={props.value ?? ""}
         onChange={(event) => props.onChange(event.target.valueAsNumber || null)}
       />
-      <span className="hint">Only for the body age. It is not stored.</span>
+      <span className="hint">Only for the body age.</span>
     </label>
   );
 }

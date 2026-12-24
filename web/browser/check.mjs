@@ -67,7 +67,7 @@ try {
     window.Worker = class extends Worker {
       constructor(...values) {
         super(...values);
-        this.addEventListener("message", ({ data }) => window.answers.push(data.text));
+        this.addEventListener("message", ({ data }) => window.answers.push(data.answer));
       }
     };
   });
@@ -105,6 +105,28 @@ try {
   assert.deepEqual(sent, [], "nothing is sent");
   assert.deepEqual(problems, []);
 
+  const databases = () => page.evaluate(async () => (await indexedDB.databases()).length);
+  assert.equal(await databases(), 0, "nothing is kept without asking");
+  await page.getByRole("button", { name: "Close it" }).click();
+  await page.getByLabel("Keep it on this device").check();
+  await send("invented");
+  await page.getByText("saved on this device").waitFor();
+  const kept = await page.evaluate(async () => {
+    const wait = (request) =>
+      new Promise((resolve) => {
+        request.onsuccess = () => resolve(request.result);
+      });
+    const database = await wait(indexedDB.open("strapsight"));
+    const value = await wait(database.transaction("export").objectStore("export").get("kept"));
+    database.close();
+    const names = new TextDecoder("latin1").decode(await value.file.arrayBuffer());
+    return { fields: Object.keys(value), all: JSON.stringify(value) + names };
+  });
+  assert.deepEqual(kept.fields.sort(), ["file", "report", "savedOn", "settings", "version"]);
+  assert.match(kept.all, /SLEEP_MINUTE/);
+  assert.doesNotMatch(kept.all, /USER|invented/, "neither the profile nor the password");
+  console.log("An export is kept only when asked, without the profile and the password.");
+
   const contact = (url) =>
     fetch(url).then(
       () => "sent",
@@ -124,6 +146,19 @@ try {
 
   host.close();
   host.closeAllConnections();
+  await page.goto(home);
+  await page.reload();
+  await page.getByText("saved on this device").waitFor();
+  await page.getByRole("heading", { name: "Your nights move later on free days" }).waitFor();
+  await page.waitForFunction(() => window.answers.some((text) => text !== "ready"));
+  const again = await page.evaluate(() => window.answers.find((text) => text !== "ready"));
+  same(JSON.parse(again), JSON.parse(answer));
+  await page.getByRole("link", { name: "Manage it" }).click();
+  await page.getByRole("button", { name: "Delete it from this device" }).click();
+  await page.getByRole("heading", { name: "Open your Zepp export" }).waitFor();
+  assert.equal(await databases(), 0, "nothing is left");
+  console.log("It opens by itself, gives the same report, and can be deleted.");
+
   await page.goto(`${home}#sleep`);
   await page.reload();
   await page.getByRole("tab", { name: /Sleep regularity/ }).waitFor();

@@ -1,28 +1,30 @@
 import type { Answer, Backend } from "./backend";
 import workerUrl from "./engine.worker.ts?worker&url";
+import { shelf } from "./shelf";
 import type { Preferences } from "./types";
 
 export interface Question {
   id: number;
   /** Address of the folder with Python and its libraries. */
   engine: string;
-  /** Missing if the question is only whether Python has started. */
+  /** With settings the answer is a report. */
   settings?: string;
+  /** Alone, it is condensed. With neither, the question is only whether Python has started. */
   archive?: ArrayBuffer;
   password?: string;
 }
 
 export interface Reply {
   id: number;
-  /** JSON from Python, or null if it could not run. */
-  text: string | null;
+  /** JSON or a condensed archive from Python, or null if it could not run. */
+  answer: string | Uint8Array | null;
 }
 
 const FAILED = "Python stopped unexpectedly. Close other apps or tabs, then try again.";
 
 let worker: Worker | null = null;
 let last = 0;
-const waiting = new Map<number, (text: string | null) => void>();
+const waiting = new Map<number, (answer: Reply["answer"]) => void>();
 
 function start(): Worker {
   // A worker made from a blob inherits the Content Security Policy of the page. Loaded from its
@@ -31,9 +33,9 @@ function start(): Worker {
   const blob = URL.createObjectURL(new Blob([`import ${address};`], { type: "text/javascript" }));
   const started = new Worker(blob, { type: "module" });
   started.addEventListener("message", ({ data }: MessageEvent<Reply>) => {
-    waiting.get(data.id)?.(data.text);
+    waiting.get(data.id)?.(data.answer);
     waiting.delete(data.id);
-    if (data.text === null) stop();
+    if (data.answer === null) stop();
   });
   started.addEventListener("error", stop);
   return started;
@@ -67,21 +69,21 @@ async function keepCopy() {
   }
 }
 
-async function ask(question: Omit<Question, "id" | "engine">): Promise<string> {
+async function ask(question: Omit<Question, "id" | "engine">) {
   copy ??= keepCopy();
   await copy;
   worker ??= start();
   const id = ++last;
   const engine = new URL("engine/", document.baseURI).href;
-  const reply = new Promise<string | null>((resolve) => waiting.set(id, resolve));
+  const reply = new Promise<Reply["answer"]>((resolve) => waiting.set(id, resolve));
   worker.postMessage({ ...question, id, engine }, question.archive ? [question.archive] : []);
-  const text = await reply;
-  if (text === null) throw new Error(FAILED);
-  return text;
+  const answer = await reply;
+  if (answer === null) throw new Error(FAILED);
+  return answer;
 }
 
 async function analysis(question: Omit<Question, "id" | "engine">): Promise<Answer> {
-  const answer = JSON.parse(await ask(question));
+  const answer = JSON.parse(String(await ask(question)));
   if ("detail" in answer) throw new Error(answer.detail);
   return answer;
 }
@@ -113,4 +115,12 @@ export const browser: Backend = {
       archive: await file.arrayBuffer(),
       password,
     }),
+  shelf: {
+    ...shelf,
+    async condense({ file, password }) {
+      const answer = await ask({ archive: await file.arrayBuffer(), password });
+      if (typeof answer === "string") throw new Error(JSON.parse(answer).detail);
+      return new File([answer as Uint8Array<ArrayBuffer>], "export.zip");
+    },
+  },
 };

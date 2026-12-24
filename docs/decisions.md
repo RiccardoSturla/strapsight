@@ -3,7 +3,14 @@
 Short notes on choices that are not obvious from the code.
 
 ## No database
-Each person analyses their own export and nothing needs to be kept afterwards. A full year of data, about 750,000 rows, is read from an encrypted ZIP in about 0.2 seconds with a peak of roughly 115 MB of memory. Reading the file again is cheaper than storing it, and not storing health data is the simplest way to protect it.
+Each person analyses their own export and the server does not need to keep anything afterwards. A full year of data, about 750,000 rows, is read from an encrypted ZIP in about 0.2 seconds with a peak of roughly 115 MB of memory. Reading the file again is cheaper than storing it, and not storing health data is the simplest way to protect it.
+
+## Keeping an export is a choice
+On a phone, choosing the file and typing its password at every visit is tiring. The version inside the browser can therefore keep one export, but only if asked.
+
+It keeps the columns that the analysis reads instead of the ZIP. The ZIP would bring the profile with it, and would need its password stored next to it. The report is kept too, so that it appears at once; Python then calculates it again, because a newer version of the app may do it better.
+
+Encryption with a key in the same browser would only look safer. A password chosen by the user would be real protection, but it would bring back the typing that this avoids, and the lock of the phone already asks for one. The server has no such option, because its container promises not to write.
 
 ## `pyzipper` for the ZIP
 Zepp encrypts the export with AES-256, which `zipfile` in the standard library cannot open. The alternative was to ask people to extract the archive first, which leaves an unprotected copy of their health data on disk.

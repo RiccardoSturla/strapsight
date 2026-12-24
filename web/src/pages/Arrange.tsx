@@ -5,7 +5,8 @@ interface Props<T extends string> {
   order: T[];
   names: Record<T, string>;
   onChange: (order: T[]) => void;
-  onReset: () => void;
+  /** Missing if this is already the original order. */
+  onReset: (() => void) | undefined;
   onDone: () => void;
 }
 
@@ -46,6 +47,14 @@ export function Arrange<T extends string>({ order, names, onChange, onReset, onD
         Arrange your page
       </h1>
       <p className="soft">Drag the parts, or use the arrows. The order is kept in this browser.</p>
+      <div className="actions">
+        <button type="button" className="primary" onClick={onDone}>
+          Done
+        </button>
+        <button type="button" className="plain" disabled={!onReset} onClick={onReset}>
+          Restore the original order
+        </button>
+      </div>
       <ol
         ref={list}
         onPointerMove={drag}
@@ -90,14 +99,6 @@ export function Arrange<T extends string>({ order, names, onChange, onReset, onD
       <p className="hidden" role="status">
         {said}
       </p>
-      <div className="actions">
-        <button type="button" className="primary" onClick={onDone}>
-          Done
-        </button>
-        <button type="button" className="plain" onClick={onReset}>
-          Original order
-        </button>
-      </div>
     </section>
   );
 }

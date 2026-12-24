@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { server } from "./api";
 import type { Backend } from "./backend";
 import { makeReport } from "./fixture";
+import type { Export } from "./pages/ExportPage";
+import type { Kept } from "./shelf";
+import type { Settings } from "./types";
 
 const requests: { path: string; body: unknown }[] = [];
 let answer: unknown;
@@ -201,6 +204,116 @@ describe("Python in the browser", () => {
     expect(container.textContent).not.toContain("computer");
   });
 
+  describe("an export kept on the device", () => {
+    let kept: Kept | null;
+    let analyses: { settings: Settings; source: Export }[];
+    const title = "Your nights move later on free days";
+    const withShelf = (change: Partial<NonNullable<Backend["shelf"]>> = {}): Backend => ({
+      ...backend(Promise.resolve()),
+      analyse: async (settings, source) => {
+        analyses.push({ settings, source });
+        return makeReport();
+      },
+      shelf: {
+        read: async () => kept,
+        write: async (next) => {
+          kept = next;
+        },
+        remove: async () => {
+          kept = null;
+        },
+        condense: async () => new File(["tables"], "export.zip"),
+        ...change,
+      },
+    });
+
+    beforeEach(() => {
+      kept = null;
+      analyses = [];
+    });
+
+    async function open(used: Backend, keep: boolean) {
+      const view = render(<App backend={used} />);
+      await userEvent.upload(await screen.findByLabelText("ZIP file"), new File(["zip"], "1.zip"));
+      await userEvent.type(screen.getByLabelText(/ZIP password/), "secret");
+      if (keep) await userEvent.click(screen.getByLabelText(/Keep it on this device/));
+      const button = screen.getByRole("button", { name: "Analyse the export" });
+      fireEvent.submit(button.closest("form") as HTMLFormElement);
+      return view;
+    }
+
+    it("is not kept unless somebody asks", async () => {
+      await open(withShelf(), false);
+      await screen.findByRole("heading", { name: title });
+      expect(kept).toBeNull();
+      expect(screen.getByRole("button", { name: "Close it" })).toBeTruthy();
+    });
+
+    it("opens by itself the next time, with its settings and without the password", async () => {
+      const view = await open(withShelf(), true);
+      await screen.findByRole("heading", { name: title });
+      await screen.findByText(/saved on this device/);
+      expect(kept?.file.size).toBe("tables".length);
+      expect(JSON.stringify(kept)).not.toContain("secret");
+
+      await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+      await userEvent.type(screen.getByLabelText(/Your age/), "40");
+      await userEvent.click(screen.getByRole("button", { name: "Update the report" }));
+      await waitFor(() => expect(kept?.settings.age).toBe(40));
+
+      view.unmount();
+      location.hash = "";
+      render(<App backend={withShelf()} />);
+      await screen.findByRole("heading", { name: title });
+      await waitFor(() => expect(analyses).toHaveLength(3));
+      expect(analyses[2]?.settings.age).toBe(40);
+    });
+
+    it("is calculated again if another version of the app saved it", async () => {
+      await open(withShelf(), true);
+      await screen.findByText(/saved on this device/);
+      cleanup();
+      if (kept) kept = { ...kept, report: null };
+      location.hash = "";
+      render(<App backend={withShelf()} />);
+      await screen.findByRole("heading", { name: title });
+      expect(analyses).toHaveLength(2);
+      expect(screen.queryByText(/invented person/)).toBeNull();
+    });
+
+    it("is deleted on request", async () => {
+      await open(withShelf(), true);
+      await userEvent.click(await screen.findByRole("link", { name: "Manage it" }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Delete it/ }));
+      expect(kept).toBeNull();
+      await screen.findByRole("heading", { name: "Open your Zepp export" });
+      expect(screen.queryByText(/saved on this device/)).toBeNull();
+    });
+
+    it("says when the browser cannot save or delete it", async () => {
+      const refuse = () => Promise.reject(new Error("quota"));
+      const view = await open(withShelf({ write: refuse }), true);
+      await screen.findByRole("heading", { name: title });
+      expect((await screen.findByRole("alert")).textContent).toContain("could not save");
+      expect(screen.queryByText(/saved on this device/)).toBeNull();
+      view.unmount();
+
+      location.hash = "";
+      await open(withShelf({ remove: refuse }), true);
+      await userEvent.click(await screen.findByRole("link", { name: "Manage it" }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Delete it/ }));
+      expect((await screen.findByRole("alert")).textContent).toContain("could not delete");
+      expect(screen.getByRole("button", { name: /^Delete it/ })).toBeTruthy();
+    });
+
+    it("explains a wrong password", async () => {
+      const wrong = async () => Promise.reject(new Error("The password is wrong."));
+      await open(withShelf({ condense: wrong }), true);
+      expect((await screen.findByRole("alert")).textContent).toContain("password is wrong");
+      expect(kept).toBeNull();
+    });
+  });
+
   it("explains that Python could not start", async () => {
     render(<App backend={backend(Promise.reject(new Error("Python stopped")))} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Python stopped");
@@ -269,6 +382,12 @@ describe("private mode", () => {
       "password is missing or wrong",
     );
     expect(screen.getByText(file.name)).toBeTruthy();
+  });
+
+  it("never offers to keep the file, because the server promises not to", async () => {
+    render(<App backend={server} />);
+    await screen.findByLabelText("ZIP file");
+    expect(screen.queryByLabelText(/Keep it on this device/)).toBeNull();
   });
 
   it("refuses a file that is too large before sending it", async () => {

@@ -1,10 +1,13 @@
 import { type FormEvent, useState } from "react";
+import { formatDate } from "../format";
 import { Age, FreeDays, HomeZone } from "../SettingsDialog";
 import type { Config, Settings } from "../types";
 
 export interface Export {
   file: File;
   password: string;
+  /** When it was saved on this device, if it was. */
+  savedOn?: string;
 }
 
 interface Props {
@@ -13,17 +16,23 @@ interface Props {
   settings: Settings;
   /** Whether an export is already open. */
   open: boolean;
-  onOpen: (settings: Settings, source: Export) => Promise<void>;
+  canKeep: boolean;
+  /** When the export that the browser keeps was saved. */
+  savedOn: string | undefined;
+  onOpen: (settings: Settings, source: Export, keep: boolean) => Promise<void>;
+  onDelete: () => void;
 }
 
 export function ExportPage(props: Props) {
   return props.config.mode === "private" ? <PrivatePage {...props} /> : <DemoPage />;
 }
 
-function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
+function PrivatePage(props: Props) {
+  const { config, inBrowser, settings, open, canKeep, savedOn, onOpen, onDelete } = props;
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [draft, setDraft] = useState(settings);
+  const [keep, setKeep] = useState(savedOn !== undefined);
   const [busy, setBusy] = useState(false);
   const tooLarge = file !== null && file.size > config.max_upload_bytes;
 
@@ -31,14 +40,31 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
     event.preventDefault();
     if (!file || tooLarge) return;
     setBusy(true);
-    await onOpen(draft, { file, password });
+    await onOpen(draft, { file, password }, keep);
     setBusy(false);
   }
 
   return (
     <div className="wrap start">
       <div>
-        <h1>Open your Zepp export</h1>
+        {savedOn && (
+          <section className="card saved">
+            <h2>Your export is saved on this device</h2>
+            <p className="soft">
+              Since {formatDate(Date.parse(savedOn))}. It opens by itself, also without a
+              connection.
+            </p>
+            <div className="actions">
+              <a className="plain" href="#year">
+                Open it
+              </a>
+              <button type="button" className="plain" onClick={onDelete}>
+                Delete it from this device
+              </button>
+            </div>
+          </section>
+        )}
+        <h1>{savedOn ? "Open a newer Zepp export" : "Open your Zepp export"}</h1>
         <form onSubmit={submit}>
           <label className="drop">
             <b>{file ? file.name : "Choose the ZIP file"}</b>
@@ -78,6 +104,24 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
             onChange={(days) => setDraft({ ...draft, free_weekdays: days })}
           />
           <Age value={draft.age ?? null} onChange={(age) => setDraft({ ...draft, age })} />
+          {canKeep && (
+            <div className="keep">
+              <label>
+                <input
+                  type="checkbox"
+                  aria-describedby="keep-hint"
+                  checked={keep}
+                  onChange={(event) => setKeep(event.target.checked)}
+                />
+                Keep it on this device
+              </label>
+              <p className="hint" id="keep-hint">
+                Next time it opens by itself. Your sleep, heart rate, steps, workouts and these
+                settings are saved in this browser, without the ZIP password and your Zepp profile.
+                Whoever can unlock this device could see them, so do not use it on a shared one.
+              </p>
+            </div>
+          )}
           <div className="actions">
             <button type="submit" className="primary" disabled={busy || tooLarge}>
               {busy ? "Reading your export…" : "Analyse the export"}
@@ -91,8 +135,10 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
           {inBrowser
             ? "The website delivers the app, then your browser does all the work."
             : "Strapsight runs here, not on a website."}{" "}
-          It reads the file in memory, shows the report and keeps nothing: close the page and it is
-          gone.
+          It reads the file in memory and shows the report.{" "}
+          {canKeep
+            ? "Unless you choose to keep it, it is gone when you close the page."
+            : "It keeps nothing: close the page and it is gone."}
         </p>
         <p>The file with your Zepp profile is never opened.</p>
         <p>
@@ -100,7 +146,7 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
             ? "The page is not allowed to contact other websites. Once it is ready, you can switch off the internet and it works the same."
             : "No connection needed. You can switch off the internet and it works the same."}
         </p>
-        {!open && (
+        {!open && !savedOn && (
           <p>
             <a href="#year">Look at the demo first</a>
           </p>

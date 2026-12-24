@@ -496,10 +496,12 @@ th {
   gap: 1rem;
   padding-block: 1.2rem 2rem;
 }
-.year > .plain {
-  justify-self: center;
-  min-height: 44px;
+.year > .actions {
+  justify-content: center;
   margin-top: 1rem;
+}
+.year > .actions .plain {
+  min-height: 44px;
 }
 .opening h1 {
   margin-bottom: 0.4rem;
@@ -980,12 +982,35 @@ form input:not([type="checkbox"]) {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.8rem;
 }
 .hint {
   color: var(--soft);
   font-size: 0.9rem;
   font-weight: 400;
+}
+.keep label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+.keep input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  accent-color: var(--work);
+}
+.saved {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 32rem;
+  margin-bottom: 2.4rem;
+}
+.saved .plain {
+  padding-block: 0.65rem;
 }
 .start {
   display: grid;

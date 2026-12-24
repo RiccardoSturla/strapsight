@@ -147,7 +147,7 @@ export function MethodsPage({ inBrowser }: { inBrowser: boolean }) {
           <h2>Your data</h2>
           <p>
             {inBrowser
-              ? "Strapsight runs inside your browser, and the export is never sent anywhere. It is read in memory and not stored. When you change a setting, the file is read again."
+              ? "Strapsight runs inside your browser, and the export is never sent anywhere. It is read in memory and not stored, unless you choose to keep it on this device. Then the browser saves the data that the analysis needs, without the password and your profile, until you delete them under Your export."
               : "In private mode the export goes from your browser to Strapsight on the same computer. It is read in memory and never written to disk. When you change a setting, the browser sends the file again, because nothing was kept."}
           </p>
           <p>

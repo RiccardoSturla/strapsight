@@ -121,6 +121,7 @@ describe("headline", () => {
 
 describe("order of the page", () => {
   const arrange = () => userEvent.click(screen.getByRole("button", { name: "Arrange this page" }));
+  const restore = () => screen.queryByRole("button", { name: "Restore the original order" });
   const done = () => userEvent.click(screen.getByRole("button", { name: "Done" }));
 
   it("follows the arrows, and is remembered", async () => {
@@ -139,11 +140,21 @@ describe("order of the page", () => {
     view.unmount();
     show();
     expect(chapters()[0]).toBe("Your sleep balance");
-    await arrange();
-    await userEvent.click(screen.getByRole("button", { name: "Original order" }));
-    await done();
+    await userEvent.click(restore() as HTMLElement);
     expect(chapters()[0]).toBe("How alike your days are");
     expect(localStorage).toHaveLength(0);
+    expect(restore()).toBeNull();
+  });
+
+  it("goes back to the original order while arranging too", async () => {
+    show();
+    await arrange();
+    expect((restore() as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Move Your bird up" }));
+    await userEvent.click(restore() as HTMLElement);
+    await done();
+    expect(chapters()[0]).toBe("How alike your days are");
+    expect(chapters()[2]).toBe("Your bird");
   });
 
   it("follows a finger", async () => {
