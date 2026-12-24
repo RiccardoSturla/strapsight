@@ -32,6 +32,8 @@ const DEFAULTS: Settings = {
   first_day: null,
   last_day: null,
   age: null,
+  height: null,
+  weight: null,
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 

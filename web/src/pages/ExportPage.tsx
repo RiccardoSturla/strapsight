@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { formatDate } from "../format";
-import { Age, FreeDays, HomeZone } from "../SettingsDialog";
+import { AboutYou, FreeDays, HomeZone } from "../SettingsDialog";
 import type { Config, Settings } from "../types";
 
 export interface Export {
@@ -118,7 +118,7 @@ function PrivatePage(props: Props) {
             value={draft.free_weekdays}
             onChange={(days) => setDraft({ ...draft, free_weekdays: days })}
           />
-          <Age value={draft.age ?? null} onChange={(age) => setDraft({ ...draft, age })} />
+          <AboutYou settings={draft} onChange={(part) => setDraft({ ...draft, ...part })} />
           {canKeep && (
             <div className="keep">
               <label>

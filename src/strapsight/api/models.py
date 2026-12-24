@@ -8,7 +8,7 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from strapsight.metrics.activity import RECOMMENDED, ActiveWeek
-from strapsight.metrics.body_age import BodyAge, Part
+from strapsight.metrics.body_age import BodyAge, Habit, Part
 from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chronotype
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
 from strapsight.metrics.night_effects import Cause, NightEffects
@@ -50,6 +50,8 @@ class PreferencesIn(BaseModel):
     first_day: date | None = None
     last_day: date | None = None
     age: int | None = Field(default=None, ge=18, le=100)
+    height: float | None = Field(default=None, ge=120, le=230)
+    weight: float | None = Field(default=None, ge=30, le=300)
 
     @model_validator(mode="after")
     def _in_order(self) -> Self:
@@ -66,6 +68,8 @@ class PreferencesIn(BaseModel):
             first_day=self.first_day,
             last_day=self.last_day,
             age=self.age,
+            height=self.height,
+            weight=self.weight,
         )
 
 
@@ -281,23 +285,22 @@ class UsualHeartRateOut(BaseModel):
 
 
 class PartOut(BaseModel):
-    """One habit, its typical value and the years it adds."""
+    """One habit, the value worth zero years and the years it adds."""
 
+    habit: Habit
     value: float
-    typical: float
+    reference: float
     years: IntervalOut
 
 
 class BodyAgeOut(BaseModel):
-    """Calendar age plus the years of three habits. `age` is null until the user gives it."""
+    """Calendar age plus the years of some habits. `age` is null until the user gives it."""
 
     status: Literal["ok"] = "ok"
     age: int | None
     body_age: IntervalOut | None
     difference: IntervalOut
-    heart_rate: PartOut
-    steps: PartOut
-    regularity: PartOut
+    parts: list[PartOut]
     days: int
     trend: list[TrendPoint]
 
@@ -564,9 +567,7 @@ def _body_age(result: BodyAge | NotCalculable) -> BodyAgeOut | NotCalculableOut:
         age=age,
         body_age=body,
         difference=difference,
-        heart_rate=_part(result.heart_rate),
-        steps=_part(result.steps),
-        regularity=_part(result.regularity),
+        parts=[_part(habit, part) for habit, part in result.parts.items()],
         days=result.days,
         trend=_trend(result.trend),
     )
@@ -635,9 +636,9 @@ def _workouts(result: WorkoutLog | NotCalculable) -> WorkoutLogOut | NotCalculab
     )
 
 
-def _part(part: Part) -> PartOut:
+def _part(habit: Habit, part: Part) -> PartOut:
     years = IntervalOut(value=part.years, low=part.low, high=part.high)
-    return PartOut(value=part.value, typical=part.typical, years=years)
+    return PartOut(habit=habit, value=part.value, reference=part.reference, years=years)
 
 
 def _interval(estimate: Estimate) -> IntervalOut:

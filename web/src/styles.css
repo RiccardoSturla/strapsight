@@ -1041,6 +1041,11 @@ form input:not([type="checkbox"]) {
   flex-wrap: wrap;
   gap: 0.8rem;
 }
+.about {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
 .hint {
   color: var(--soft);
   font-size: 0.9rem;

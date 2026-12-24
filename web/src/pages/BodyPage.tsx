@@ -1,9 +1,49 @@
 import { DataTable } from "../charts/DataTable";
 import { linePath, nearest, Plot, range } from "../charts/Plot";
-import { DAY, formatDate, monthStarts, thin, toTime, years } from "../format";
-import type { BodyAge, Interval, Report } from "../types";
+import { DAY, duration, formatDate, monthStarts, thin, toTime, years } from "../format";
+import type { BodyAge, BodyPart, Interval, Report } from "../types";
 import { HeartChapter } from "./Chapter";
 import { Facts, Missing } from "./Explain";
+
+const whole = (value: number) => value.toFixed(0);
+const rounded = (value: number) => (Math.round(value / 100) * 100).toLocaleString("en");
+
+/** The name of each habit, how to write a value of it and what zero years stands for. */
+const HABITS: Record<
+  BodyPart["habit"],
+  { name: string; text: (value: number) => string; zero: (reference: number) => string }
+> = {
+  heart_rate: {
+    name: "Resting heart rate",
+    text: (value) => `${whole(value)} bpm`,
+    zero: (value) => `typical ${whole(value)}`,
+  },
+  steps: {
+    name: "Steps and training",
+    text: (value) => `${rounded(value)} steps a day`,
+    zero: (value) => `goal ${rounded(value)}`,
+  },
+  strength: {
+    name: "Strength training",
+    text: (value) => `${whole(value)} min a week`,
+    zero: (value) => `goal ${whole(value)}`,
+  },
+  sleep: {
+    name: "Hours of sleep",
+    text: (value) => duration(value),
+    zero: (value) => `goal ${duration(value)}`,
+  },
+  regularity: {
+    name: "Sleep regularity",
+    text: (value) => `${whole(value)} out of 100`,
+    zero: (value) => `typical ${whole(value)}`,
+  },
+  weight: {
+    name: "Weight for your height",
+    text: (value) => `Body mass index ${value.toFixed(1)}`,
+    zero: () => "goal 20 to 25",
+  },
+};
 
 export function BodyPage({ report, onAge }: { report: Report; onAge: () => void }) {
   const result = report.body_age;
@@ -23,8 +63,8 @@ export function BodyPage({ report, onAge }: { report: Report; onAge: () => void 
 }
 
 function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
-  const { age, body_age: body, difference } = result;
-  const parts = [result.heart_rate, result.steps, result.regularity];
+  const { age, body_age: body, difference, parts } = result;
+  const has = (habit: BodyPart["habit"]) => parts.some((part) => part.habit === habit);
   const reach = Math.max(2, ...parts.map((part) => Math.abs(part.years.value)));
   return (
     <>
@@ -47,26 +87,22 @@ function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
       <div className="parts">
         <section className="card chapter">
           <h2>What it is made of</h2>
-          <p className="soft">Years added or taken away, compared with typical people.</p>
-          <Part
-            name="Resting heart rate"
-            part={result.heart_rate}
-            reach={reach}
-            text={(value) => `${value.toFixed(0)} bpm`}
-          />
-          <Part
-            name="Steps"
-            part={result.steps}
-            reach={reach}
-            text={(value) => `${rounded(value)} a day`}
-          />
-          <Part
-            name="Sleep regularity"
-            part={result.regularity}
-            reach={reach}
-            text={(value) => `${value.toFixed(0)} out of 100`}
-          />
+          <p className="soft">
+            Years added or taken away. Zero is the goal, or a typical value where nobody recommends
+            one.
+          </p>
+          {parts.map((part) => (
+            <Part key={part.habit} part={part} reach={reach} />
+          ))}
           <p className="soft">Left of the line is younger, right is older.</p>
+          {!has("strength") && (
+            <p className="soft">Strength training is left out, because no workout was recorded.</p>
+          )}
+          {!has("weight") && (
+            <button type="button" className="plain" onClick={onAge}>
+              Add your height and weight
+            </button>
+          )}
         </section>
         <section className="card chapter">
           <h2>How it moved</h2>
@@ -77,14 +113,14 @@ function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
           <p>
             It turns published links between habits and mortality into years. It describes groups of
             people, not your organs, and changing a habit does not have to change it as shown. The
-            three parts overlap, so the real sum is probably smaller.
+            parts overlap, so the real sum is probably closer to zero.
           </p>
           <details className="prose">
             <summary>Body age: method and sources</summary>
             <Facts
-              basis={`${result.days} days with steps and a resting heart rate, trips left out. Resting means awake, after 5 minutes without a step and an hour after any workout.`}
-              limits="Your weight, blood pressure, smoking, illnesses and medicines, which matter more. The people in the studies were mostly older adults."
-              source="Spiegelhalter, 2016; Zhang et al., 2016; Paluch et al., 2022; Windred et al., 2024; Ostchega et al., 2011"
+              basis={`${result.days} days with steps and a resting heart rate, trips left out. Resting means awake, after 5 minutes without a step and an hour after any workout. A minute of running, cycling or swimming counts as at least 100 steps, because the strap often records none.`}
+              limits="Blood pressure, smoking, illnesses and medicines, which matter more. Strength training that was not recorded. Muscle: the body mass index cannot tell it from fat. The people in the studies were mostly older adults."
+              source="The method follows WHOOP, 2025, and Spiegelhalter, 2016. Studies: Zhang et al., 2016; Paluch et al., 2022; Momma et al., 2022; Saint-Maurice et al., 2024; Windred et al., 2024; Global BMI Mortality Collaboration, 2016"
             />
           </details>
         </section>
@@ -93,7 +129,6 @@ function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
   );
 }
 
-const rounded = (value: number) => (Math.round(value / 100) * 100).toLocaleString("en");
 const between = ({ low, high }: Interval) => `Between ${years(low)} and ${years(high)} years`;
 
 /** The range decides the words: without a clear side there is no younger or older. */
@@ -164,14 +199,9 @@ function Ruler({ age, difference }: { age: number | null; difference: Interval }
   );
 }
 
-function Part(props: {
-  name: string;
-  part: BodyAge["steps"];
-  /** Years at the end of each bar's side, the same for all three. */
-  reach: number;
-  text: (value: number) => string;
-}) {
-  const { name, part, reach, text } = props;
+/** `reach` is the years at the end of each side, the same for all bars. */
+function Part({ part, reach }: { part: BodyPart; reach: number }) {
+  const { name, text, zero } = HABITS[part.habit];
   const end = part.years.value;
   const x = (value: number) => 165 + (value / reach) * 160;
   return (
@@ -179,18 +209,20 @@ function Part(props: {
       <b>{name}</b>
       <b>{years(part.years.value)} years</b>
       <span className="soft">
-        {text(part.value)}, typical {text(part.typical)}
+        {text(part.value)}, {zero(part.reference)}
       </span>
       <svg viewBox="0 0 330 16" aria-hidden="true">
         <line className="tick" x1={165} x2={165} y1={0} y2={16} />
-        <rect
-          className={end < 0 ? "work" : "free"}
-          x={Math.min(x(0), x(end))}
-          width={Math.max(2, Math.abs(x(end) - x(0)))}
-          y={3}
-          height={10}
-          rx={4}
-        />
+        {Math.abs(end) >= 0.05 && (
+          <rect
+            className={end < 0 ? "work" : "free"}
+            x={Math.min(x(0), x(end))}
+            width={Math.max(2, Math.abs(x(end) - x(0)))}
+            y={3}
+            height={10}
+            rx={4}
+          />
+        )}
       </svg>
     </div>
   );
@@ -235,9 +267,6 @@ function Trend({ result }: { result: BodyAge }) {
         {(x, y, [left, right]) => (
           <>
             <line className="mean" x1={left} x2={right} y1={y(0)} y2={y(0)} />
-            <text className="halo" x={left + 6} y={y(0) - 7}>
-              Calendar age
-            </text>
             <path
               className="line pulse"
               d={linePath(
@@ -246,6 +275,9 @@ function Trend({ result }: { result: BodyAge }) {
                 y,
               )}
             />
+            <text className="halo" x={left + 6} y={y(0) - 7}>
+              Calendar age
+            </text>
           </>
         )}
       </Plot>

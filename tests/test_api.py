@@ -107,7 +107,9 @@ def test_demo_report_has_every_metric(demo: TestClient) -> None:
 def test_upload_gives_the_same_report_as_the_demo(
     demo: TestClient, private: TestClient, archive: bytes
 ) -> None:
-    uploaded = send(private, archive, SETTINGS | {"age": 34}, password=PASSWORD)
+    uploaded = send(
+        private, archive, SETTINGS | {"age": 34, "height": 178, "weight": 82}, password=PASSWORD
+    )
 
     assert uploaded.status_code == 200
     assert strict_json(uploaded.text) == demo.post("/api/demo", json={}).json()
@@ -120,6 +122,15 @@ def test_age_is_used_only_if_given(private: TestClient, archive: bytes) -> None:
     assert (without["age"], without["body_age"]) == (None, None)
     assert without["difference"] == with_age["difference"]
     assert with_age["body_age"]["value"] == pytest.approx(50 + with_age["difference"]["value"])
+
+
+def test_weight_needs_the_height(private: TestClient, archive: bytes) -> None:
+    def habits(**body: float) -> list[str]:
+        report = send(private, archive, SETTINGS | body, password=PASSWORD).json()
+        return [part["habit"] for part in report["body_age"]["parts"]]
+
+    assert "weight" not in habits(weight=82)
+    assert "weight" in habits(weight=82, height=178)
 
 
 def test_preferences_change_the_report(demo: TestClient) -> None:

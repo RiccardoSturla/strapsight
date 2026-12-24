@@ -45,7 +45,7 @@ def sleep_debt(
 
     Longer nights offset shorter ones. Days without a recorded night are missing, not zero.
     """
-    parts = _daily_sleep(timeline)
+    parts = daily_sleep(timeline)
     daily = parts.sum(axis=1, skipna=False)
     recent = daily.iloc[-WINDOW_DAYS:].dropna()
     if len(recent) < MIN_VALID_DAYS:
@@ -68,7 +68,7 @@ def _debt(sleep: pd.Series[float], target: float) -> float:
     return float((target - sleep).sum())
 
 
-def _daily_sleep(timeline: Timeline) -> pd.DataFrame:
+def daily_sleep(timeline: Timeline) -> pd.DataFrame:
     """Return the hours asleep, at `night` and in `naps`, for every local date recorded.
 
     A night counts for the date of waking up, a nap for the date on which it happens. Dates

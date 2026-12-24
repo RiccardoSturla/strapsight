@@ -88,7 +88,7 @@ export interface components {
         };
         /**
          * BodyAgeOut
-         * @description Calendar age plus the years of three habits. `age` is null until the user gives it.
+         * @description Calendar age plus the years of some habits. `age` is null until the user gives it.
          */
         BodyAgeOut: {
             /**
@@ -100,9 +100,8 @@ export interface components {
             age: number | null;
             body_age: components["schemas"]["IntervalOut"] | null;
             difference: components["schemas"]["IntervalOut"];
-            heart_rate: components["schemas"]["PartOut"];
-            steps: components["schemas"]["PartOut"];
-            regularity: components["schemas"]["PartOut"];
+            /** Parts */
+            parts: components["schemas"]["PartOut"][];
             /** Days */
             days: number;
             /** Trend */
@@ -317,13 +316,18 @@ export interface components {
         };
         /**
          * PartOut
-         * @description One habit, its typical value and the years it adds.
+         * @description One habit, the value worth zero years and the years it adds.
          */
         PartOut: {
+            /**
+             * Habit
+             * @enum {string}
+             */
+            habit: "heart_rate" | "steps" | "strength" | "sleep" | "regularity" | "weight";
             /** Value */
             value: number;
-            /** Typical */
-            typical: number;
+            /** Reference */
+            reference: number;
             years: components["schemas"]["IntervalOut"];
         };
         /**
@@ -371,6 +375,10 @@ export interface components {
             last_day?: string | null;
             /** Age */
             age?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Weight */
+            weight?: number | null;
         };
         /**
          * Problem

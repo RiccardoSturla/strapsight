@@ -28,20 +28,35 @@ export function FreeDays(props: { value: number[]; onChange: (value: number[]) =
   );
 }
 
-export function Age(props: { value: number | null; onChange: (value: number | null) => void }) {
+const BODY = [
+  { name: "age", label: "Age", min: 18, max: 100, step: 1 },
+  { name: "height", label: "Height, cm", min: 120, max: 230, step: "any" },
+  { name: "weight", label: "Weight, kg", min: 30, max: 300, step: "any" },
+] as const;
+
+export function AboutYou(props: {
+  settings: Settings;
+  onChange: (part: Partial<Settings>) => void;
+}) {
   return (
-    <label className="field">
-      Your age, optional
-      <input
-        type="number"
-        inputMode="numeric"
-        min={18}
-        max={100}
-        value={props.value ?? ""}
-        onChange={(event) => props.onChange(event.target.valueAsNumber || null)}
-      />
-      <span className="hint">Only for the body age.</span>
-    </label>
+    <fieldset>
+      <legend>About you, optional</legend>
+      <div className="about">
+        {BODY.map(({ name, label, ...limits }) => (
+          <label className="field" key={name}>
+            {label}
+            <input
+              type="number"
+              inputMode={name === "age" ? "numeric" : "decimal"}
+              {...limits}
+              value={props.settings[name] ?? ""}
+              onChange={(event) => props.onChange({ [name]: event.target.valueAsNumber || null })}
+            />
+          </label>
+        ))}
+      </div>
+      <p className="hint">Only for the body age. Weight counts together with height.</p>
+    </fieldset>
   );
 }
 
@@ -148,7 +163,7 @@ export function SettingsDialog({ settings, withHomeZone, onSave, onClose }: Prop
           </select>
         </label>
 
-        <Age value={draft.age ?? null} onChange={(age) => change({ age })} />
+        <AboutYou settings={draft} onChange={change} />
 
         <fieldset>
           <legend>Period to analyse</legend>
