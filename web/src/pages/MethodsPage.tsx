@@ -38,6 +38,14 @@ const METHODS: Method[] = [
     sources: [],
   },
   {
+    name: "Workouts",
+    formula: "usual range = 10th to 90th percentile of your workouts of the same type",
+    text: "The average heart rate of a workout is compared only with your own workouts of the same type. The export gives each sport a number without a name, so the app shows the number. The fall of heart rate is the highest of the last two minutes minus the value 2 minutes after the end. Studies measure it after a maximal test in a laboratory, and a wrist sensor sees it late, so here it is a fact about one workout and not a sign of fitness.",
+    needs:
+      "10 workouts of one type, of at least 10 minutes and with heart rate for half of the time.",
+    sources: [16, 17],
+  },
+  {
     name: "Active minutes",
     formula: "minutes of workout, or with 100 steps or more, in 7 days",
     text: "A review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults. The World Health Organization recommends 150 to 300 moderate minutes a week. Hard minutes would count double, but here every minute counts once.",
@@ -135,6 +143,14 @@ const SOURCES: [string, string][] = [
   [
     "Bull et al., 2020. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. British Journal of Sports Medicine.",
     "https://doi.org/10.1136/bjsports-2020-102955",
+  ],
+  [
+    "Cole et al., 1999. Heart-rate recovery immediately after exercise as a predictor of mortality. New England Journal of Medicine.",
+    "https://doi.org/10.1056/NEJM199910283411804",
+  ],
+  [
+    "Bretonneau et al., 2024. Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor. International Journal of Sports Physiology and Performance.",
+    "https://doi.org/10.1123/ijspp.2023-0120",
   ],
 ];
 

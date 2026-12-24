@@ -134,10 +134,10 @@ def _simulate_minutes(
         False
     )
 
-    workout = (
-        (day % WORKOUT_EVERY_DAYS == 0) & (hour >= 16.5) & (hour < 16.5 + WORKOUT_MINUTES / 60)
-    )
+    kind, length, effort = _workout_plan(person, day)
+    workout = (kind > 0) & (hour >= 16.5) & (hour < 16.5 + length / 60)
     minutes["workout"] = workout
+    minutes["workout_type"] = kind
     rhythm = person.heart_rate_amplitude * np.cos(
         2 * np.pi * (hour - person.heart_rate_peak_hour) / 24
     )
@@ -148,7 +148,7 @@ def _simulate_minutes(
     for start in person.commute_hours:
         commute |= awake & workday & (hour >= start) & (hour < start + 0.5)
     rate = person.heart_rate_mean + rhythm + noise
-    rate += WORKOUT_EXTRA_HEART_RATE * workout + COMMUTE_EXTRA_HEART_RATE * commute
+    rate += _follow(effort * workout, person.heart_rate_lag) + COMMUTE_EXTRA_HEART_RATE * commute
     rate += person.awake_heart_rate * awake
     for night in nights:
         rate[minutes.index.slice_indexer(night.start, night.end - timedelta(minutes=1))] += (
@@ -165,14 +165,42 @@ def _simulate_minutes(
     return minutes
 
 
+def _workout_plan(
+    person: Person, day: NDArray[np.intp]
+) -> tuple[NDArray[np.intp], NDArray[np.float64], NDArray[np.float64]]:
+    """Return the type of the workout of each day, zero without one, its minutes and beats."""
+    number = day // WORKOUT_EVERY_DAYS
+    trains = day % WORKOUT_EVERY_DAYS == 0
+    if not person.varied_workouts:
+        full = np.ones(len(day))
+        return trains.astype(np.intp), WORKOUT_MINUTES * full, WORKOUT_EXTRA_HEART_RATE * full
+    kind = np.array([1, 2, 1, 1, 3, 2, 0])[number % 7]
+    length = np.array([0, 45, 30, 60])[kind] + 5 * (number % 3)
+    effort = np.array([0, 55, 70, 35])[kind] + 9 * np.sin(5.0 * number)
+    return np.where(trains, kind, 0), length.astype("float64"), effort
+
+
+def _follow(effort: NDArray[np.float64], lag: float) -> NDArray[np.float64]:
+    """Return heart rate that rises and falls towards the effort, instead of jumping."""
+    if lag == 0:
+        return effort
+    share = 1 - np.exp(-1 / lag)
+    followed = np.empty(len(effort))
+    value = 0.0
+    for i, target in enumerate(effort):
+        value += share * (target - value)
+        followed[i] = value
+    return followed
+
+
 def _night_effects(person: Person, night: Night) -> float:
     """Return the beats that the day before and a late start add to a night."""
     day_before = (night.wake_date - person.first_day).days - 1
-    trained = day_before % WORKOUT_EVERY_DAYS == 0
+    trained = bool(_workout_plan(person, np.array([day_before]))[0][0] > 0)
     midnight = datetime.combine(night.wake_date, time(), person.zone_at(night.start))
     start = (night.start - midnight) / timedelta(hours=1)
     late = start - (person.midsleep_hour - person.sleep_hours / 2) >= 1
-    return person.workout_effect * trained + person.late_effect * late
+    return float(person.workout_effect * trained + person.late_effect * late)
 
 
 def _sleep_labels(person: Person, index: pd.Index) -> pd.DatetimeIndex:
@@ -271,7 +299,7 @@ def _sport_table(minutes: pd.DataFrame) -> pd.DataFrame:
     starts = pd.DatetimeIndex(groups.min())
     return pd.DataFrame(
         {
-            "type": 1,
+            "type": workouts.groupby("date")["workout_type"].first().to_numpy(),
             "startTime": starts.strftime("%Y-%m-%d %H:%M:%S%z"),
             "sportTime(s)": groups.size().to_numpy() * 60,
             "maxPace(/meter)": 0.0,

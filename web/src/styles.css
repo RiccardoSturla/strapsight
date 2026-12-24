@@ -31,6 +31,9 @@ body[data-page="body"] {
 body[data-page="night"] {
   background-image: linear-gradient(#0b1838, #10224f 40%, var(--ground));
 }
+body[data-page="workouts"] {
+  background-image: linear-gradient(#17432f, #16313a 40%, var(--ground));
+}
 body[data-page="recap"] {
   background-image: linear-gradient(#123b52, #17264d 45%, var(--ground));
 }
@@ -1179,6 +1182,7 @@ dialog::backdrop {
     display: grid;
     align-items: center;
     min-height: 44px;
+    padding-inline: clamp(0.5rem, 2.4vw, 0.85rem);
   }
   footer {
     padding-bottom: 6rem;

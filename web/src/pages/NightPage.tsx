@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { DotChart } from "../charts/DotChart";
 import { linePath, nearest, Plot, range } from "../charts/Plot";
 import { StageChart, stageHours } from "../charts/StageChart";
-import { clock, duration, formatDate, monthStarts, thin, toTime } from "../format";
+import { clock, duration, toTime } from "../format";
 import type { NightDetail, NotCalculable, Report, UsualHeartRate } from "../types";
+import { Fact } from "./Fact";
 import { NightEffects } from "./NightEffects";
+import { Picker } from "./Picker";
 
 interface Props {
   report: Report;
@@ -31,39 +33,13 @@ export function NightPage({ report, date, onDate }: Props) {
 
   return (
     <div className="wrap year nightly">
-      <div className="picker">
-        <button
-          type="button"
-          aria-label="Previous night"
-          disabled={index === 0}
-          onClick={() => choose(index - 1)}
-        >
-          ‹
-        </button>
-        <label>
-          <span>{formatDate(toTime(night.date), "weekday")}</span>
-          <input
-            type="date"
-            aria-label="Night, by date of waking up"
-            min={nights[0]?.date}
-            max={nights.at(-1)?.date}
-            value={night.date}
-            onChange={(event) => {
-              const time = toTime(event.target.value);
-              const next = nearest(nights, time, (other) => toTime(other.date));
-              if (Number.isFinite(time) && next) onDate(next.date);
-            }}
-          />
-        </label>
-        <button
-          type="button"
-          aria-label="Next night"
-          disabled={index === nights.length - 1}
-          onClick={() => choose(index + 1)}
-        >
-          ›
-        </button>
-      </div>
+      <Picker
+        dates={nights.map((other) => other.date)}
+        index={index}
+        name="night"
+        label="Night, by date of waking up"
+        onIndex={choose}
+      />
       <div className="opening">
         <h1>{headline(night, usual)}</h1>
         <p className="soft">
@@ -106,7 +82,17 @@ export function NightPage({ report, date, onDate }: Props) {
                 In 8 of 10 nights it beats between {usual.low.toFixed(0)} and{" "}
                 {usual.high.toFixed(0)} times a minute while you sleep.
               </p>
-              <AllNights nights={nights} usual={usual} current={night} onDate={onDate} />
+              <DotChart
+                label="Heart rate asleep in every night, over your usual range"
+                points={nights.map((other) => ({
+                  time: toTime(other.date),
+                  value: other.heart_rate,
+                  hollow: other.away,
+                }))}
+                usual={usual}
+                current={index}
+                onSelect={choose}
+              />
               <p className="soft">Select a point to open that night.</p>
             </>
           ) : (
@@ -118,13 +104,6 @@ export function NightPage({ report, date, onDate }: Props) {
     </div>
   );
 }
-
-const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div>
-    <dt className="soft">{name}</dt>
-    <dd>{children}</dd>
-  </div>
-);
 
 function headline(night: NightDetail, usual: Usual): string {
   if (night.heart_rate === null) return "A night without enough heart rate";
@@ -214,81 +193,6 @@ function NightCurve(props: { report: Report; night: NightDetail; start: number }
               y,
             )}
           />
-        </>
-      )}
-    </Plot>
-  );
-}
-
-function AllNights(props: {
-  nights: NightDetail[];
-  usual: UsualHeartRate;
-  current: NightDetail;
-  onDate: (date: string) => void;
-}) {
-  const { nights, usual, current, onDate } = props;
-  const known = nights.flatMap(({ date, heart_rate: rate, away }) =>
-    rate === null ? [] : [{ date, time: toTime(date), rate, away }],
-  );
-  const [first, last] = [toTime(nights[0]?.date ?? ""), toTime(nights.at(-1)?.date ?? "")];
-  const low = Math.floor(Math.min(...known.map((night) => night.rate)) / 5) * 5;
-  const high = Math.ceil(Math.max(...known.map((night) => night.rate)) / 5) * 5;
-  return (
-    <Plot
-      label="Heart rate asleep in every night, over your usual range"
-      height={230}
-      x={[first, Math.max(last, first + 1)]}
-      y={[low, high]}
-      xTicks={thin(monthStarts(first, last), 6)}
-      yTicks={range(low, high, high - low > 25 ? 10 : 5)}
-      formatX={(time) => formatDate(time, "month")}
-      formatY={String}
-      onSelect={(time) => {
-        const night = nearest(known, time, (item) => item.time);
-        if (night) onDate(night.date);
-      }}
-      describe={(time) => {
-        const night = nearest(known, time, (item) => item.time);
-        return (
-          night && {
-            x: night.time,
-            text: (
-              <>
-                <b>{formatDate(night.time, "weekdayShort")}</b>
-                <br />
-                {night.rate.toFixed(0)} bpm
-              </>
-            ),
-          }
-        );
-      }}
-    >
-      {(x, y, [left, right]) => (
-        <>
-          <rect
-            className="usual"
-            x={left}
-            width={right - left}
-            y={y(usual.high)}
-            height={y(usual.low) - y(usual.high)}
-          />
-          {known.map((night) => (
-            <circle
-              key={night.date}
-              className={`heart ${night.away ? "away" : ""}`}
-              cx={x(night.time)}
-              cy={y(night.rate)}
-              r={2.4}
-            />
-          ))}
-          {current.heart_rate !== null && (
-            <circle
-              className="chosen"
-              cx={x(toTime(current.date))}
-              cy={y(current.heart_rate)}
-              r={6.5}
-            />
-          )}
         </>
       )}
     </Plot>

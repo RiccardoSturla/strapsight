@@ -15,6 +15,7 @@ from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt, sleep_debt
 from strapsight.metrics.sleeping_heart_rate import NightDetails, night_details
 from strapsight.metrics.social_jet_lag import FreeDays, SocialJetLag, social_jet_lag
+from strapsight.metrics.workouts import WorkoutLog, workout_log
 from strapsight.quality import QualityReport, assess_quality
 from strapsight.recap import Recap, make_recap
 from strapsight.result import NotCalculable
@@ -55,6 +56,7 @@ class Report:
     body_age: BodyAge | NotCalculable
     active_week: ActiveWeek | NotCalculable
     night_effects: NightEffects | NotCalculable
+    workouts: WorkoutLog | NotCalculable
     recap: Recap
 
 
@@ -102,5 +104,6 @@ def make_report(
         body_age=body_age(timeline, regularity, chosen.age),
         active_week=active_week(timeline),
         night_effects=night_effects(timeline, details.summary["heart_rate"]),
+        workouts=workout_log(timeline),
         recap=make_recap(timeline),
     )

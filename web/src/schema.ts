@@ -468,6 +468,8 @@ export interface components {
             active_week: components["schemas"]["ActiveWeekOut"] | components["schemas"]["NotCalculableOut"];
             /** Night Effects */
             night_effects: components["schemas"]["NightEffectsOut"] | components["schemas"]["NotCalculableOut"];
+            /** Workouts */
+            workouts: components["schemas"]["WorkoutLogOut"] | components["schemas"]["NotCalculableOut"];
             recap: components["schemas"]["RecapOut"];
         };
         /**
@@ -578,6 +580,66 @@ export interface components {
             nights: number;
             /** Curve */
             curve: components["schemas"]["RangeOut"][];
+        };
+        /**
+         * UsualWorkoutOut
+         * @description The range of the mean heart rate in 8 of 10 workouts of one type.
+         */
+        UsualWorkoutOut: {
+            /** Type */
+            type: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Minutes */
+            minutes: number;
+            /** Workouts */
+            workouts: number;
+        };
+        /**
+         * WorkoutLogOut
+         * @description Every workout. The curves begin `lead` minutes before and end `trail` minutes after.
+         */
+        WorkoutLogOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Workouts */
+            workouts: components["schemas"]["WorkoutOut"][];
+            /** Usual */
+            usual: components["schemas"]["UsualWorkoutOut"][];
+            /** Lead */
+            lead: number;
+            /** Trail */
+            trail: number;
+            /** Compared From */
+            compared_from: number;
+        };
+        /**
+         * WorkoutOut
+         * @description One recorded workout. The type is a number without a name in the export.
+         */
+        WorkoutOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Type */
+            type: number;
+            /** Minutes */
+            minutes: number;
+            /** Heart Rate */
+            heart_rate: number | null;
+            /** Peak */
+            peak: number | null;
+            /** Fall */
+            fall: number | null;
+            /** Curve */
+            curve: (number | null)[];
         };
         /**
          * ZoneOut
