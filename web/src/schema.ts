@@ -282,6 +282,8 @@ export interface components {
             quality: components["schemas"]["QualityOut"];
             /** Nights */
             nights: components["schemas"]["NightOut"][];
+            /** Average Night */
+            average_night: number;
             /** Regularity */
             regularity: components["schemas"]["RegularityOut"] | components["schemas"]["NotCalculableOut"];
             /** Social Jet Lag */

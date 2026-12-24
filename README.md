@@ -2,7 +2,7 @@
 
 Sleep and heart rate metrics from an Amazfit Helio Strap export, each with its method, uncertainty and limits.
 
-![The chart of every night in the demo, with sleep regularity, social jet lag and sleep debt below](docs/images/nights.png)
+![A wheel with one ray for every night of a year in the demo, and below it sleep regularity, free days, sleep balance and heart rate](docs/images/year.png)
 
 *The demo: a year in the life of an invented person.*
 

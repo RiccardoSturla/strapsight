@@ -34,6 +34,8 @@ class Report:
     quality: QualityReport
     nights: pd.DataFrame
     """One row per night, by date of waking up: `start` and `end` in local time, and `away`."""
+    average_night: float
+    """Mean hours from falling asleep to waking up, trips included."""
     regularity: SleepRegularity | NotCalculable
     social_jet_lag: SocialJetLag | NotCalculable
     sleep_debt: SleepDebt | NotCalculable
@@ -72,6 +74,7 @@ def make_report(
     return Report(
         quality=assess_quality(timeline),
         nights=nights,
+        average_night=(nights["end"] - nights["start"]).mean() / pd.Timedelta(hours=1),
         regularity=sleep_regularity(timeline),
         social_jet_lag=social_jet_lag(timeline, chosen.free_days),
         sleep_debt=sleep_debt(timeline, chosen.sleep_target),

@@ -1,30 +1,17 @@
-/* Two series colors, checked for the common kinds of color blindness on both surfaces.
-   Work and free nights also differ by position (the "Free" row) or by shape. */
+/* Always a night sky. The two series colors were checked for the common kinds of color blindness
+   on this background. Work and free nights also differ by position or by shape. */
 :root {
-  --ground: #eef0f8;
-  --sheet: #fff;
-  --wash: #e4e6f7;
-  --ink: #1d1f45;
-  --soft: #5a5d80;
-  --line: #d9dcea;
-  --work: #4a4fc4;
-  --free: #d9730d;
-  --away: #a4a8c0;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #1b1e3a;
-    --sheet: #15172b;
-    --wash: #282c52;
-    --ink: #eceefb;
-    --soft: #a9adcf;
-    --line: #33375c;
-    --work: #7f86f2;
-    --free: #d97a1e;
-    --away: #686d92;
-    color-scheme: dark;
-  }
+  --ground: #0f1026;
+  --sheet: #15172b;
+  --card: #1b1d3d;
+  --wash: #282c52;
+  --ink: #f1f1ff;
+  --soft: #b4b7da;
+  --line: #383b66;
+  --work: #7f86f2;
+  --free: #d97a1e;
+  --away: #777ba3;
+  color-scheme: dark;
 }
 
 * {
@@ -32,7 +19,7 @@
 }
 body {
   margin: 0;
-  background: var(--ground);
+  background: linear-gradient(#262a6b, #15173a 45%, var(--ground)) fixed var(--ground);
   color: var(--ink);
   font:
     400 1rem / 1.55 "Archivo Variable",
@@ -162,8 +149,8 @@ a {
   cursor: progress;
 }
 .notice {
-  padding-block: 0.55rem;
-  background: var(--wash);
+  padding-block: 0.4rem;
+  color: var(--soft);
   font-size: 0.92rem;
 }
 main {
@@ -487,6 +474,237 @@ th {
   font-weight: 600;
 }
 
+/* Year */
+.year {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.2rem 2rem;
+}
+.year > .plain {
+  justify-self: center;
+  min-height: 44px;
+  margin-top: 1rem;
+}
+.opening h1 {
+  margin-bottom: 0.4rem;
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.wheel {
+  max-width: 35rem;
+  margin-inline: auto;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.wheel:focus-visible {
+  border-radius: 50%;
+}
+.wheel text {
+  font-size: 13px;
+  font-stretch: 92%;
+}
+.wheel .length {
+  font-size: 27px;
+  font-weight: 740;
+  font-stretch: 104%;
+}
+.wheel + .legend {
+  justify-content: center;
+}
+.ring {
+  fill: none;
+  stroke: #565a92;
+}
+.hour {
+  stroke: #1b1e48;
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+.ray line {
+  stroke: var(--work);
+  stroke-linecap: round;
+}
+.ray.free line {
+  stroke: var(--free);
+}
+.ray.away line {
+  stroke: var(--away);
+  stroke-dasharray: 3 3;
+}
+.hand {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.legend .ended::before {
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 0.2rem, var(--free) 0.16rem, transparent 0.18rem),
+    linear-gradient(var(--free) 0 0) bottom / 0.25rem 0.6rem no-repeat;
+}
+.card {
+  padding: 1.2rem;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.tiles .card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+@media (hover: hover) {
+  .tiles .card:hover {
+    background: var(--wash);
+  }
+}
+.tiles .soft {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.tiles strong {
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.tiles svg {
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+.chapter {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  scroll-margin-top: 1rem;
+}
+.chapter .plot .halo {
+  stroke: var(--card);
+}
+.chapter rect.total {
+  fill: var(--work);
+}
+.chapter .line.total {
+  stroke: var(--work);
+}
+.chapter ul {
+  padding: 0;
+  list-style: none;
+}
+.headline {
+  font-size: clamp(2.2rem, 1.8rem + 1.6vw, 3rem);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.headline span {
+  color: var(--soft);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dot {
+  opacity: 0.75;
+}
+.average {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.shift {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.share {
+  display: flex;
+  gap: 2px;
+  height: 0.65rem;
+}
+.share i {
+  min-width: 0.5rem;
+  border-radius: 5px;
+  background: var(--away);
+}
+.share i + i {
+  background: var(--ink);
+}
+.arrange {
+  display: grid;
+  gap: 1rem;
+  max-width: 36rem;
+  padding-block: 1.4rem;
+}
+.arrange ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.arrange li {
+  display: flex;
+  align-items: center;
+  height: 3.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.arrange .dragged {
+  border-radius: 12px;
+  background: var(--wash);
+}
+.arrange svg {
+  width: 1.3rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.handle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.8rem;
+  align-self: stretch;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.arrange li button {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.arrange li button:hover {
+  background: var(--wash);
+}
+.arrange li button:disabled {
+  opacity: 0.25;
+}
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+footer {
+  padding-block: 1rem 2rem;
+}
+
 /* Forms */
 .choices,
 .days {
@@ -638,7 +856,7 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: rgb(29 31 69 / 55%);
+  background: rgb(5 6 20 / 65%);
 }
 
 @media (max-width: 760px) {
@@ -660,13 +878,34 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 1.4rem;
   }
-  nav {
-    order: 1;
-    flex-basis: 100%;
-    margin-inline: -0.7rem;
+  header nav {
+    position: fixed;
+    z-index: 3;
+    bottom: calc(0.8rem + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    flex-wrap: nowrap;
+    padding: 0.3rem;
+    border-radius: 99px;
+    background: #292c57;
+    box-shadow: 0 8px 30px rgb(0 0 0 / 55%);
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-stretch: 92%;
+    translate: -50% 0;
   }
-  nav a {
-    padding-inline: 0.7rem;
+  header nav a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+  }
+  footer {
+    padding-bottom: 6rem;
+  }
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .metrics {
     grid-template-columns: 1fr;

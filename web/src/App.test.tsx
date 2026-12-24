@@ -16,7 +16,7 @@ beforeEach(() => {
   answer = makeReport();
   status = 200;
   mode = "demo";
-  location.hash = "";
+  location.hash = "#sleep";
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     if (path === "/api/config") return Response.json({ mode, max_upload_bytes: 1000 });
     requests.push({
@@ -169,6 +169,10 @@ it("has no place to choose a file in the demo", async () => {
 });
 
 describe("Python in the browser", () => {
+  beforeEach(() => {
+    location.hash = "";
+  });
+
   const backend = (ready: Promise<unknown>): Backend => ({
     inBrowser: true,
     config: async () => ({ mode: "private", max_upload_bytes: 1000 }),
@@ -207,6 +211,7 @@ describe("private mode", () => {
 
   beforeEach(() => {
     mode = "private";
+    location.hash = "";
   });
 
   /** jsdom does not count a chosen file as an answer to a required field, so the click is skipped. */
@@ -226,7 +231,7 @@ describe("private mode", () => {
 
   it("starts from the file, then shows its report", async () => {
     await upload();
-    await screen.findByRole("tab", { name: /debt/ });
+    await screen.findByRole("heading", { name: "Your nights move later on free days" });
 
     expect(requests).toHaveLength(1);
     const { path, body } = requests[0] as { path: string; body: FormData };
@@ -239,7 +244,7 @@ describe("private mode", () => {
 
   it("sends the same file again when a setting changes, and forgets it when closed", async () => {
     await upload();
-    await screen.findByRole("tab", { name: /debt/ });
+    await screen.findByRole("heading", { name: "Your nights move later on free days" });
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     await userEvent.click(screen.getByRole("button", { name: "Update the report" }));
     await waitFor(() => expect(requests).toHaveLength(2));
@@ -247,7 +252,7 @@ describe("private mode", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Close it" }));
     expect(screen.queryByText(/It stays on this computer/)).toBeNull();
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>(/ZIP password/).value).toBe("");
   });
 

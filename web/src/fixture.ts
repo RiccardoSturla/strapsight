@@ -51,6 +51,7 @@ export function makeReport(change: Partial<Report> = {}): Report {
       end: `${date(day)}T07:00:00`,
       away: day >= 19,
     })),
+    average_night: 7.5,
     regularity: {
       status: "ok",
       index: { value: 84.6, low: 83.9, high: 85.4 },

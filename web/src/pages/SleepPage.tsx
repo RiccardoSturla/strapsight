@@ -3,7 +3,8 @@ import { Actogram, type Reading } from "../charts/Actogram";
 import { type FreeDays, toCalendar } from "../charts/nights";
 import { between, clock, duration, formatDate, signed } from "../format";
 import type { NotCalculable, Regularity, Report, SleepDebt, SocialJetLag } from "../types";
-import { Facts, Missing } from "./Explain";
+import { Missing } from "./Explain";
+import { DebtFacts, JetLagFacts, RegularityFacts } from "./MetricFacts";
 import { DebtChart, MidpointCharts, RegularityChart } from "./SleepCharts";
 
 type Metric = "regularity" | "social_jet_lag" | "sleep_debt";
@@ -135,11 +136,7 @@ function RegularityDetail({ result }: { result: Regularity }) {
           Pick any minute of the day. This is how often you are in the same state, asleep or awake,
           at that minute one day later. 100 means identical days, 0 means no pattern at all.
         </p>
-        <Facts
-          basis={`${result.day_pairs} pairs of consecutive days, trips left out.`}
-          limits="Hours when the strap is off count as unknown, never as awake. The score describes your schedule, not your health."
-          source="Phillips et al., 2017"
-        />
+        <RegularityFacts result={result} />
       </div>
       <RegularityChart result={result} />
     </>
@@ -147,7 +144,6 @@ function RegularityDetail({ result }: { result: Regularity }) {
 }
 
 function JetLagDetail({ result }: { result: SocialJetLag }) {
-  const free = result.nights.filter((night) => night.free).length;
   return (
     <>
       <div className="prose">
@@ -156,27 +152,45 @@ function JetLagDetail({ result }: { result: SocialJetLag }) {
           The middle of your night falls at {clock(result.work_midpoint)} before a workday and at{" "}
           {clock(result.free_midpoint)} before a free day.
         </p>
-        <Facts
-          basis={`${free} nights before free days and ${result.nights.length - free} before workdays, trips left out.`}
-          limits="The strap does not know if an alarm clock woke you. Part of the difference can be catching up on sleep. With rotating shifts the result means little."
-          source="Wittmann et al., 2006; Roenneberg et al., 2019"
-        />
+        <JetLagFacts result={result} />
       </div>
       <MidpointCharts result={result} />
     </>
   );
 }
 
-const debtFor = (result: SleepDebt, target: number) =>
+export const debtFor = (result: SleepDebt, target: number) =>
   result.by_target.find((other) => other.target === target)?.value ?? result.value;
 
-function DebtDetail(props: {
+interface TargetProps {
   result: SleepDebt;
   target: number;
   onTarget: (target: number) => void;
-}) {
-  const { result, target, onTarget } = props;
+}
+
+export function TargetChoice({ result, target, onTarget }: TargetProps) {
   const targets = new Set([...result.by_target.map((other) => other.target), result.target]);
+  return (
+    <fieldset className="choices">
+      <legend>The result depends mostly on the target you choose:</legend>
+      {[...targets]
+        .sort((a, b) => a - b)
+        .map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === target}
+            onClick={() => onTarget(option)}
+          >
+            {duration(option)}
+          </button>
+        ))}
+    </fieldset>
+  );
+}
+
+function DebtDetail(props: TargetProps) {
+  const { result, target } = props;
   return (
     <>
       <div className="prose">
@@ -186,26 +200,8 @@ function DebtDetail(props: {
           {duration(result.nap_hours)} of the total. They are shown apart because the strap can
           record naps that never happened.
         </p>
-        <fieldset className="choices">
-          <legend>The result depends mostly on the target you choose:</legend>
-          {[...targets]
-            .sort((a, b) => a - b)
-            .map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={option === target}
-                onClick={() => onTarget(option)}
-              >
-                {duration(option)}
-              </button>
-            ))}
-        </fieldset>
-        <Facts
-          basis={`${result.valid_days} of the last 14 days have a recorded night. Missing nights are left out, not counted as zero.`}
-          limits="How much sleep you need. This is a simple sum, not a validated measure."
-          source="No original paper defines this sum. The 14 days follow Van Dongen et al., 2003"
-        />
+        <TargetChoice {...props} />
+        <DebtFacts result={result} />
       </div>
       <DebtChart result={result} target={target} />
     </>

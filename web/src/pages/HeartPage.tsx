@@ -3,7 +3,8 @@ import { DataTable } from "../charts/DataTable";
 import { linePath, nearest, Plot, range } from "../charts/Plot";
 import { clock } from "../format";
 import type { Interval, Report, Rhythm } from "../types";
-import { Facts, Missing } from "./Explain";
+import { Missing } from "./Explain";
+import { RhythmFacts } from "./MetricFacts";
 
 export function HeartPage({ report }: { report: Report }) {
   const [workouts, setWorkouts] = useState(false);
@@ -40,75 +41,84 @@ const beats = (value: number) => `${value.toFixed(0)} bpm`;
 const betweenBeats = ({ low, high }: Interval) =>
   `Between ${low.toFixed(1)} and ${high.toFixed(1)}`;
 
-function RhythmResult({ rhythm }: { rhythm: Rhythm }) {
-  const { curve, mean, amplitude, peak_hour: peak } = rhythm;
+export function RhythmChart({ rhythm, height }: { rhythm: Rhythm; height: number }) {
+  const { curve } = rhythm;
   const values = curve.flatMap((point) => [point.fitted, point.observed ?? point.fitted]);
   const low = Math.floor(Math.min(...values) / 10) * 10;
   const high = Math.ceil(Math.max(...values) / 10) * 10;
   return (
+    <figure>
+      <ul className="legend">
+        <li className="measured">Measured, average of {rhythm.days} days</li>
+        <li className="fitted">Fitted 24-hour wave</li>
+      </ul>
+      <Plot
+        label="Line chart of heart rate over the average day, with the fitted wave"
+        height={height}
+        x={[0, 24]}
+        y={[low, high]}
+        xTicks={range(0, 24, 6)}
+        yTicks={range(low, high, 10)}
+        formatX={(hour) => (hour === 24 ? "24:00" : clock(hour))}
+        formatY={String}
+        describe={(hour) => {
+          const point = nearest(curve, hour, (item) => item.hour);
+          if (!point) return null;
+          return {
+            x: point.hour,
+            text: (
+              <>
+                <b>{clock(point.hour)}</b>
+                <br />
+                Measured {point.observed === null ? "nothing" : beats(point.observed)}
+                <br />
+                Wave {beats(point.fitted)}
+              </>
+            ),
+          };
+        }}
+      >
+        {(x, y) => (
+          <>
+            <path
+              className="line wave"
+              d={linePath(
+                curve.map((point) => [point.hour, point.fitted]),
+                x,
+                y,
+              )}
+            />
+            <path
+              className="line pulse"
+              d={linePath(
+                curve.map((point) => [point.hour, point.observed]),
+                x,
+                y,
+              )}
+            />
+          </>
+        )}
+      </Plot>
+      <DataTable
+        head={["Time", "Measured", "Wave"]}
+        rows={curve.map((point) => [
+          clock(point.hour),
+          point.observed === null ? "Nothing" : `${point.observed.toFixed(1)} bpm`,
+          `${point.fitted.toFixed(1)} bpm`,
+        ])}
+      />
+    </figure>
+  );
+}
+
+function RhythmResult({ rhythm }: { rhythm: Rhythm }) {
+  const { mean, amplitude, peak_hour: peak } = rhythm;
+  return (
     <>
       <div className="band">
-        <figure className="wrap padded">
-          <ul className="legend">
-            <li className="measured">Measured, average of {rhythm.days} days</li>
-            <li className="fitted">Fitted 24-hour wave</li>
-          </ul>
-          <Plot
-            label="Line chart of heart rate over the average day, with the fitted wave"
-            height={360}
-            x={[0, 24]}
-            y={[low, high]}
-            xTicks={range(0, 24, 6)}
-            yTicks={range(low, high, 10)}
-            formatX={(hour) => (hour === 24 ? "24:00" : clock(hour))}
-            formatY={String}
-            describe={(hour) => {
-              const point = nearest(curve, hour, (item) => item.hour);
-              if (!point) return null;
-              return {
-                x: point.hour,
-                text: (
-                  <>
-                    <b>{clock(point.hour)}</b>
-                    <br />
-                    Measured {point.observed === null ? "nothing" : beats(point.observed)}
-                    <br />
-                    Wave {beats(point.fitted)}
-                  </>
-                ),
-              };
-            }}
-          >
-            {(x, y) => (
-              <>
-                <path
-                  className="line wave"
-                  d={linePath(
-                    curve.map((point) => [point.hour, point.fitted]),
-                    x,
-                    y,
-                  )}
-                />
-                <path
-                  className="line pulse"
-                  d={linePath(
-                    curve.map((point) => [point.hour, point.observed]),
-                    x,
-                    y,
-                  )}
-                />
-              </>
-            )}
-          </Plot>
-          <DataTable
-            head={["Time", "Measured", "Wave"]}
-            rows={curve.map((point) => [
-              clock(point.hour),
-              point.observed === null ? "Nothing" : `${point.observed.toFixed(1)} bpm`,
-              `${point.fitted.toFixed(1)} bpm`,
-            ])}
-          />
-        </figure>
+        <div className="wrap padded">
+          <RhythmChart rhythm={rhythm} height={360} />
+        </div>
       </div>
       <div className="wrap">
         <dl className="numbers">
@@ -141,10 +151,7 @@ function RhythmResult({ rhythm }: { rhythm: Rhythm }) {
             something the wave cannot follow. Its top is the middle of the higher part of the day,
             not the moment when your heart beats fastest.
           </p>
-          <Facts
-            limits="Meals, movement and sleep all shape this curve, so it does not measure your body clock."
-            source="Cornelissen, 2014"
-          />
+          <RhythmFacts />
         </div>
       </div>
     </>

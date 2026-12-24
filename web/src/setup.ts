@@ -12,6 +12,8 @@ class FakeResizeObserver implements ResizeObserver {
 vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 1200 });
 window.scrollTo = () => {};
+// Events made by a test have no active pointer to capture
+HTMLElement.prototype.setPointerCapture = () => {};
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };

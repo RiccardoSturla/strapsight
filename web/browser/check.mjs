@@ -96,7 +96,7 @@ try {
   await alert.waitFor();
   assert.match(await alert.innerText(), /the password is wrong|password is missing or wrong/);
   await send("invented");
-  await page.getByRole("tab", { name: /Sleep regularity/ }).waitFor();
+  await page.getByRole("heading", { name: "Your nights move later on free days" }).waitFor();
   const answer = await page.evaluate(() => window.answers.at(-1));
   same(JSON.parse(answer), JSON.parse(readFileSync(join(folder, "expected.json"), "utf-8")));
   console.log("The report is the same as outside the browser.");

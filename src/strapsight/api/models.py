@@ -238,6 +238,7 @@ class ReportOut(BaseModel):
     status: Literal["ok"] = "ok"
     quality: QualityOut
     nights: list[NightOut]
+    average_night: float
     regularity: Annotated[RegularityOut | NotCalculableOut, Field(discriminator="status")]
     social_jet_lag: Annotated[SocialJetLagOut | NotCalculableOut, Field(discriminator="status")]
     sleep_debt: Annotated[SleepDebtOut | NotCalculableOut, Field(discriminator="status")]
@@ -255,6 +256,7 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
     return ReportOut(
         quality=_quality(report.quality),
         nights=[NightOut(**row) for row in _rows(report.nights, "date")],
+        average_night=report.average_night,
         regularity=_regularity(report.regularity),
         social_jet_lag=_social_jet_lag(report.social_jet_lag),
         sleep_debt=_sleep_debt(report.sleep_debt),

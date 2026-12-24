@@ -5,16 +5,14 @@ import { HeartPage } from "./pages/HeartPage";
 import { MethodsPage } from "./pages/MethodsPage";
 import { QualityPage } from "./pages/QualityPage";
 import { SleepPage } from "./pages/SleepPage";
+import { YearPage } from "./pages/YearPage";
 import { SettingsDialog } from "./SettingsDialog";
 import type { Config, NotCalculable, Report, Settings } from "./types";
 
-const PAGES = {
-  sleep: "Sleep",
-  heart: "Heart rate",
-  quality: "Data quality",
-  export: "Your export",
-  methods: "Methods",
-};
+/** On a phone the main pages are at the bottom of the screen, within reach of the thumb. */
+const MAIN = { year: "Year", sleep: "Sleep", heart: "Heart rate", export: "Your export" };
+const OTHER = { quality: "Data quality", methods: "Methods" };
+const PAGES = { ...MAIN, ...OTHER };
 type Page = keyof typeof PAGES;
 
 const DEFAULTS: Settings = {
@@ -26,7 +24,7 @@ const DEFAULTS: Settings = {
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
-const DEMO_NOTICE = "Demo with an invented person. No real data is used here.";
+const DEMO_NOTICE = "Demo: an invented person, no real data.";
 
 /** What is on screen: always one report with the settings and the file it comes from. */
 interface View {
@@ -103,13 +101,7 @@ export function App({ backend }: { backend: Backend }) {
     <>
       <header className="wrap">
         <span className="brand">Strapsight</span>
-        <nav aria-label="Pages">
-          {(Object.keys(PAGES) as Page[]).map((key) => (
-            <a key={key} href={`#${key}`} aria-current={key === page ? "page" : undefined}>
-              {PAGES[key]}
-            </a>
-          ))}
-        </nav>
+        <Links label="Pages" pages={MAIN} current={page} />
         <button
           type="button"
           className="plain"
@@ -136,7 +128,7 @@ export function App({ backend }: { backend: Backend }) {
         </p>
         {starting && (
           <p className="wrap" role="status">
-            Getting Python ready. The first time this downloads about 25 MB.
+            Getting Python ready, about 25 MB the first time.
           </p>
         )}
       </div>
@@ -155,6 +147,7 @@ export function App({ backend }: { backend: Backend }) {
         )}
         {view?.report.status === "ok" && (
           <>
+            {page === "year" && <YearPage report={view.report} free={settings} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
             {page === "quality" && <QualityPage report={view.report} />}
@@ -167,12 +160,15 @@ export function App({ backend }: { backend: Backend }) {
             settings={settings}
             open={source !== null}
             onOpen={async (chosen, file) => {
-              if (await load(chosen, file)) goTo("sleep");
+              if (await load(chosen, file)) goTo("year");
             }}
           />
         )}
         {page === "methods" && <MethodsPage inBrowser={backend.inBrowser} />}
       </main>
+      <footer className="wrap">
+        <Links label="More" pages={OTHER} current={page} />
+      </footer>
       {editing && (
         <SettingsDialog
           settings={settings}
@@ -188,9 +184,21 @@ export function App({ backend }: { backend: Backend }) {
   );
 }
 
+function Links(props: { label: string; pages: Record<string, string>; current: Page }) {
+  return (
+    <nav aria-label={props.label}>
+      {Object.entries(props.pages).map(([key, name]) => (
+        <a key={key} href={`#${key}`} aria-current={key === props.current ? "page" : undefined}>
+          {name}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 const readPage = (): Page => {
   const name = location.hash.slice(1);
-  return name in PAGES ? (name as Page) : "sleep";
+  return name in PAGES ? (name as Page) : "year";
 };
 
 /** The page is in the address, so that the back button and bookmarks work. */
