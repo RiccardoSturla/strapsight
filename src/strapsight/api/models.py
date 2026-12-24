@@ -8,7 +8,7 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from strapsight.metrics.activity import RECOMMENDED, ActiveWeek
-from strapsight.metrics.body_age import BodyAge, Habit, Part
+from strapsight.metrics.body_age import BodyAge, Habit, Part, Sex
 from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chronotype
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
 from strapsight.metrics.night_effects import Cause, NightEffects
@@ -50,6 +50,7 @@ class PreferencesIn(BaseModel):
     first_day: date | None = None
     last_day: date | None = None
     age: int | None = Field(default=None, ge=18, le=100)
+    sex: Sex | None = None
     height: float | None = Field(default=None, ge=120, le=230)
     weight: float | None = Field(default=None, ge=30, le=300)
 
@@ -68,6 +69,7 @@ class PreferencesIn(BaseModel):
             first_day=self.first_day,
             last_day=self.last_day,
             age=self.age,
+            sex=self.sex,
             height=self.height,
             weight=self.weight,
         )

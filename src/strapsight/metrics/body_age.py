@@ -5,7 +5,8 @@ follows Spiegelhalter (2016), BMC Medical Informatics and Decision Making,
 doi:10.1186/s12911-016-0342-z. The habits, and the idea of counting from what is recommended,
 follow the Healthspan white paper of WHOOP (2025). The links come from:
 
-- Zhang et al. (2016), CMAJ, doi:10.1503/cmaj.150535, for resting heart rate;
+- Zhang et al. (2016), CMAJ, doi:10.1503/cmaj.150535, for heart rate, which it
+  measured at rest while awake;
 - Paluch et al. (2022), Lancet Public Health, doi:10.1016/S2468-2667(21)00302-9, for steps;
 - Momma et al. (2022), British Journal of Sports Medicine, doi:10.1136/bjsports-2021-105061,
   for strength training;
@@ -13,9 +14,6 @@ follow the Healthspan white paper of WHOOP (2025). The links come from:
 - Windred et al. (2024), Sleep, doi:10.1093/sleep/zsad253, for sleep regularity;
 - Global BMI Mortality Collaboration (2016), Lancet, doi:10.1016/S0140-6736(16)30175-1, for
   weight.
-
-The typical resting heart rate is the mean of adults in Ostchega et al. (2011), National Health
-Statistics Reports 41, measured after sitting quietly for about 4 minutes.
 """
 
 from collections.abc import Sequence
@@ -33,6 +31,7 @@ from strapsight.result import NotCalculable
 from strapsight.timeline import Timeline, during
 
 Array = NDArray[np.float64]
+Sex = Literal["female", "male"]
 Habit = Literal["heart_rate", "steps", "strength", "sleep", "regularity", "weight"]
 
 YEARS_PER_LOG_HAZARD = 10
@@ -74,8 +73,8 @@ class Curve:
 
 
 CURVES: dict[Habit, Curve] = {
-    # 1.09 for 10 beats more, a straight line from 45 to 90. No rate is recommended
-    "heart_rate": Curve((45, 90), ((1, 1, 1), (1.09**4.5, 1.07**4.5, 1.12**4.5)), 72),
+    # 1.09 for 10 beats more, a straight line from 45 to 90
+    "heart_rate": Curve((45, 90), ((1, 1, 1), (1.09**4.5, 1.07**4.5, 1.12**4.5)), 62),
     # Median of each quarter of the people. Below 60 years the risk levels off from 8,000
     "steps": Curve(
         (3553, 5801, 7842, 10901),
@@ -92,13 +91,15 @@ CURVES: dict[Habit, Curve] = {
         ((1, 1, 1), (0.80, 0.69, 0.93), (0.75, 0.64, 0.88), (0.72, 0.61, 0.84), (0.70, 0.59, 0.83)),
         80.99,
     ),
-    # Body mass index, at the middle of each group of people
+    # Body mass index, at the middle of each group of people. The best groups go from 20 to 25
     "weight": Curve(
-        (16.75, 19.25, 21.25, 23.75, 26.25, 28.75, 32.5, 37.5, 50),
+        (16.75, 19.25, 20, 21.25, 23.75, 25, 26.25, 28.75, 32.5, 37.5, 50),
         (
             (1.51, 1.43, 1.59),
             (1.13, 1.09, 1.17),
             (1.00, 0.98, 1.02),
+            (1.00, 0.98, 1.02),
+            (1.00, 0.99, 1.01),
             (1.00, 0.99, 1.01),
             (1.07, 1.07, 1.08),
             (1.20, 1.18, 1.22),
@@ -109,6 +110,8 @@ CURVES: dict[Habit, Curve] = {
         23.75,
     ),
 }
+HEART_RATE_GOALS: dict[Sex, float] = {"male": 60, "female": 64}
+"""Beats per minute asleep, from the white paper of WHOOP. Halfway if the sex is not known."""
 OLDER = 60
 OLDER_STEPS = 6000
 """From 60 years the risk levels off between 6,000 and 8,000 steps."""
@@ -121,10 +124,6 @@ ENDURANCE_STEPS = 100
 """The strap records few or no steps in many of these workouts. Each of their minutes counts at
 least as one of moderate walking: Tudor-Locke et al. (2018), doi:10.1136/bjsports-2017-097628."""
 
-STILL_MINUTES = 5
-WORKOUT_RECOVERY = 60
-MIN_STILL_RECORDS = 30
-"""Minutes awake and still that a day needs for a resting heart rate."""
 MIN_KNOWN_SHARE = 0.8
 MIN_DAYS = 14
 TREND_DAYS = 28
@@ -157,28 +156,32 @@ class BodyAge:
     parts: dict[Habit, Part]
     """Without `strength` if no workout was recorded, and without `weight` if it is not known."""
     days: int
-    """Days with both steps and a resting heart rate."""
+    """Days with both steps and heart rate asleep."""
     trend: pd.Series[float]
     """Difference in years over the 28 days that end on each date. Missing if too few."""
 
 
 def body_age(
     timeline: Timeline,
+    night_rate: pd.Series[float],
     regularity: SleepRegularity | NotCalculable,
     age: int | None = None,
+    sex: Sex | None = None,
     body_mass_index: float | None = None,
 ) -> BodyAge | NotCalculable:
-    """Add up the years of each habit."""
+    """Add up the years of each habit. `night_rate` is the mean heart rate asleep of each night."""
     if isinstance(regularity, NotCalculable):
         return regularity
-    daily = _daily_habits(timeline)
-    needed = {"steps": "steps", "heart_rate": "a resting heart rate", "sleep": "a night"}
+    daily = _daily_habits(timeline, night_rate)
+    needed = {"steps": "steps", "heart_rate": "heart rate asleep", "sleep": "a night"}
     for column, name in needed.items():
         if daily[column].count() < MIN_DAYS:
             found = daily[column].count()
             return NotCalculable(f"{found} of {MIN_DAYS} days with {name} needed")
 
     curves = dict(CURVES)
+    if sex:
+        curves["heart_rate"] = replace(curves["heart_rate"], reference=HEART_RATE_GOALS[sex])
     if age is not None and age >= OLDER:
         curves["steps"] = replace(curves["steps"], reference=OLDER_STEPS)
 
@@ -223,12 +226,10 @@ def body_age(
     )
 
 
-def _daily_habits(timeline: Timeline) -> pd.DataFrame:
+def _daily_habits(timeline: Timeline, night_rate: pd.Series[float]) -> pd.DataFrame:
     """Return the habits of each day at home, missing if incomplete.
 
-    The rate is the median while awake after 5 minutes without a step: the studies measured
-    people who had been sitting or lying still for a few minutes. `strength` is in minutes a
-    week, and only there if the person records workouts.
+    `strength` is in minutes a week, and only there if the person records workouts.
     """
     minutes, nights = timeline.minutes, timeline.nights
     index = pd.DatetimeIndex(minutes.index)
@@ -237,27 +238,18 @@ def _daily_habits(timeline: Timeline) -> pd.DataFrame:
     home = ~timeline.away_minutes().to_numpy()
     known = (minutes["state"] != "unknown").to_numpy() & home
 
-    in_bed = during(nights, index)
-    moving = pd.Series((minutes["steps"] != 0) | (minutes["state"] != "awake") | in_bed)
-    recently = moving.astype("float64").rolling(STILL_MINUTES + 1, min_periods=1).max() > 0
-    workout = minutes["workout"].astype("float64")
-    recovering = workout.rolling(WORKOUT_RECOVERY + 1, min_periods=1).max() > 0
-    still = home & ~recently.to_numpy() & ~recovering.to_numpy()
-
     calendar = pd.date_range(day[0], day[-1])
-    rate = minutes["heart_rate"].where(still).groupby(day)
-    enough = rate.count() * timeline.recording_interval >= MIN_STILL_RECORDS
     complete = pd.Series(known).groupby(day).sum() >= MIN_KNOWN_SHARE * 24 * 60
     kinds = timeline.workouts["type"]
     endurance = during(timeline.workouts[kinds.isin(ENDURANCE_TYPES)], index)
     steps = minutes["steps"].mask(endurance, minutes["steps"].clip(lower=ENDURANCE_STEPS))
     daily = pd.DataFrame(
         {
-            "heart_rate": rate.median().where(enough),
             "steps": steps.groupby(day).sum(min_count=1).where(complete),
         }
     ).reindex(calendar)
     away = nights.index[nights["away"].astype(bool)]
+    daily["heart_rate"] = night_rate.drop(away).reindex(calendar)
     daily["sleep"] = daily_sleep(timeline)["night"].drop(away, errors="ignore").reindex(calendar)
     if not timeline.workouts.empty:
         strength = during(timeline.workouts[kinds.isin(STRENGTH_TYPES)], index)

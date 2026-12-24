@@ -126,6 +126,7 @@ it("sends the settings and keeps the report if they are refused", async () => {
   await userEvent.click(dialog.getByLabelText("Fri"));
   await userEvent.selectOptions(dialog.getByLabelText(/Sleep target/), "7 h 30 min");
   await userEvent.type(dialog.getByLabelText("Age"), "40");
+  await userEvent.selectOptions(dialog.getByLabelText("Sex"), "Female");
   await userEvent.type(dialog.getByLabelText("Height, cm"), "178");
   answer = { detail: "last_day: the period ends before it starts" };
   status = 422;
@@ -140,6 +141,7 @@ it("sends the settings and keeps the report if they are refused", async () => {
     holidays: [],
     sleep_target: 7.5,
     age: 40,
+    sex: "female",
     height: 178,
     weight: null,
     first_day: null,

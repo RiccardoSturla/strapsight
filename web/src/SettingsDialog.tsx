@@ -54,8 +54,24 @@ export function AboutYou(props: {
             />
           </label>
         ))}
+        <label className="field">
+          Sex
+          <select
+            value={props.settings.sex ?? ""}
+            onChange={(event) =>
+              props.onChange({ sex: (event.target.value || null) as Settings["sex"] })
+            }
+          >
+            <option value="">Not given</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
       </div>
-      <p className="hint">Only for the body age. Weight counts together with height.</p>
+      <p className="hint">
+        Only for the body age. Weight counts together with height. Sex changes the goal of the heart
+        rate.
+      </p>
     </fieldset>
   );
 }

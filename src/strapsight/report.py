@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from strapsight.metrics.activity import ActiveWeek, active_week
-from strapsight.metrics.body_age import BodyAge, body_age
+from strapsight.metrics.body_age import BodyAge, Sex, body_age
 from strapsight.metrics.chronotype import Chronotype, chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
 from strapsight.metrics.night_effects import NightEffects, night_effects
@@ -34,6 +34,7 @@ class Preferences:
     last_day: date | None = None
     age: int | None = None
     """Asked, because the export has it only in the file that is never opened."""
+    sex: Sex | None = None
     height: float | None = None
     """In centimetres."""
     weight: float | None = None
@@ -112,7 +113,14 @@ def make_report(
         sleep_debt=sleep_debt(timeline, chosen.sleep_target),
         rhythm=heart_rate_rhythm(timeline),
         rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
-        body_age=body_age(timeline, regularity, chosen.age, chosen.body_mass_index),
+        body_age=body_age(
+            timeline,
+            details.summary["heart_rate"],
+            regularity,
+            chosen.age,
+            chosen.sex,
+            chosen.body_mass_index,
+        ),
         active_week=active_week(timeline),
         night_effects=night_effects(timeline, details.summary["heart_rate"]),
         workouts=workout_log(timeline),

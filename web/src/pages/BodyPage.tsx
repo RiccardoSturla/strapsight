@@ -14,9 +14,9 @@ const HABITS: Record<
   { name: string; text: (value: number) => string; zero: (reference: number) => string }
 > = {
   heart_rate: {
-    name: "Resting heart rate",
+    name: "Heart rate asleep",
     text: (value) => `${whole(value)} bpm`,
-    zero: (value) => `typical ${whole(value)}`,
+    zero: (value) => `goal ${whole(value)}`,
   },
   steps: {
     name: "Steps and training",
@@ -44,6 +44,9 @@ const HABITS: Record<
     zero: () => "goal 20 to 25",
   },
 };
+
+/** Habits for which the studies find nothing better than the goal. */
+const BEST_AT_GOAL: BodyPart["habit"][] = ["strength", "sleep", "weight"];
 
 export function BodyPage({ report, onAge }: { report: Report; onAge: () => void }) {
   const result = report.body_age;
@@ -89,7 +92,7 @@ function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
           <h2>What it is made of</h2>
           <p className="soft">
             Years added or taken away. Zero is the goal, or a typical value where nobody recommends
-            one.
+            one. “Goal reached” means that more takes no years away: the studies find no lower risk.
           </p>
           {parts.map((part) => (
             <Part key={part.habit} part={part} reach={reach} />
@@ -118,8 +121,8 @@ function Age({ result, onAge }: { result: BodyAge; onAge: () => void }) {
           <details className="prose">
             <summary>Body age: method and sources</summary>
             <Facts
-              basis={`${result.days} days with steps and a resting heart rate, trips left out. Resting means awake, after 5 minutes without a step and an hour after any workout. A minute of running, cycling or swimming counts as at least 100 steps, because the strap often records none.`}
-              limits="Blood pressure, smoking, illnesses and medicines, which matter more. Strength training that was not recorded. Muscle: the body mass index cannot tell it from fat. The people in the studies were mostly older adults."
+              basis={`${result.days} days with steps and heart rate asleep, trips left out. A minute of running, cycling or swimming counts as at least 100 steps, because the strap often records none.`}
+              limits="The studies measured heart rate at rest while awake, not asleep. Blood pressure, smoking, illnesses and medicines, which matter more. Strength training that was not recorded. Muscle: the body mass index cannot tell it from fat. The people in the studies were mostly older adults."
               source="The method follows WHOOP, 2025, and Spiegelhalter, 2016. Studies: Zhang et al., 2016; Paluch et al., 2022; Momma et al., 2022; Saint-Maurice et al., 2024; Windred et al., 2024; Global BMI Mortality Collaboration, 2016"
             />
           </details>
@@ -203,11 +206,12 @@ function Ruler({ age, difference }: { age: number | null; difference: Interval }
 function Part({ part, reach }: { part: BodyPart; reach: number }) {
   const { name, text, zero } = HABITS[part.habit];
   const end = part.years.value;
+  const reached = BEST_AT_GOAL.includes(part.habit) && Math.abs(end) < 0.005;
   const x = (value: number) => 165 + (value / reach) * 160;
   return (
     <div className="part">
       <b>{name}</b>
-      <b>{years(part.years.value)} years</b>
+      <b>{reached ? "Goal reached" : `${years(part.years.value)} years`}</b>
       <span className="soft">
         {text(part.value)}, {zero(part.reference)}
       </span>

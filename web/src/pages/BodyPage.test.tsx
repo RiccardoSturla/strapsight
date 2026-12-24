@@ -18,8 +18,9 @@ it("gives the age with its range and its parts", () => {
   const text = document.body.textContent;
   expect(text).toContain("31.6");
   expect(text).toContain("Between 29.8 and 33.5. Your calendar says 34.");
-  expect(text).toContain("Resting heart rate−0.9 years62 bpm, typical 72");
+  expect(text).toContain("Heart rate asleep−0.9 years52 bpm, goal 62");
   expect(text).toContain("Steps and training−1.1 years9,000 steps a day, goal 8,000");
+  expect(text).toContain("Strength trainingGoal reached85 min a week, goal 40");
   expect(text).toContain("Your heart through the day");
   expect(screen.queryByRole("button", { name: "Add your age" })).toBeNull();
 });

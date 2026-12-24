@@ -43,22 +43,22 @@ const METHODS: Method[] = [
     text: "The average heart rate of a workout is compared only with your own workouts of the same type. The export gives each sport a number. The names come from the documentation of Zepp, and for the smallest numbers from other programs that read the same data. The fall of heart rate is the highest of the last two minutes minus the value 2 minutes after the end. Studies measure it after a maximal test in a laboratory, and a wrist sensor sees it late, so here it is a fact about one workout and not a sign of fitness.",
     needs:
       "10 workouts of one type, of at least 10 minutes and with heart rate for half of the time.",
-    sources: [16, 17, 18],
+    sources: [15, 16, 17],
   },
   {
     name: "Active minutes",
     formula: "minutes of workout, or with 100 steps or more, in 7 days",
     text: "A review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults. The World Health Organization recommends 150 to 300 moderate minutes a week. Hard minutes would count double, but here every minute counts once.",
     needs: "5 days with 80% of the minutes known, in the last 7.",
-    sources: [14, 15],
+    sources: [13, 14],
   },
   {
     name: "Body age, experimental",
     formula: "body age = your age + 10 × Σ ln(hazard ratio)",
-    text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits and their goals follow WHOOP, where it can be done with this export. They are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (goal 8,000 a day, or 6,000 from the age of 60), strength training (goal 40 minutes a week, and more takes nothing away), hours of sleep (goal 7, and more changes nothing), sleep regularity (typical value 81) and the body mass index (goal 20 to 25). A minute of running, cycling or swimming counts as at least 100 steps. The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
+    text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits and their goals follow WHOOP, where it can be done with this export. They are heart rate asleep (9% more risk for 10 beats more, goal 60 for men, 64 for women and 62 if the sex is not given), steps (goal 8,000 a day, or 6,000 from the age of 60), strength training (goal 40 minutes a week, and more takes nothing away), hours of sleep (goal 7, and more changes nothing), sleep regularity (typical value 81) and the body mass index (goal 20 to 25). A minute of running, cycling or swimming counts as at least 100 steps. The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
     needs:
-      "14 days with steps, with a night and with 30 minutes awake and still, and the needs of sleep regularity. Strength needs recorded workouts, and the body mass index your height and weight.",
-    sources: [9, 10, 11, 12, 13, 14, 19, 20, 21, 22],
+      "14 days with steps, with a night and with heart rate asleep, and the needs of sleep regularity. Strength needs recorded workouts, and the body mass index your height and weight.",
+    sources: [9, 10, 11, 12, 13, 18, 19, 20, 21],
   },
   {
     name: "Chronotype",
@@ -131,10 +131,6 @@ const SOURCES: [string, string][] = [
   [
     "Windred et al., 2024. Sleep regularity is a stronger predictor of mortality risk than sleep duration. Sleep.",
     "https://doi.org/10.1093/sleep/zsad253",
-  ],
-  [
-    "Ostchega et al., 2011. Resting pulse rate reference data. National Health Statistics Reports.",
-    "https://pubmed.ncbi.nlm.nih.gov/21905522/",
   ],
   [
     "Tudor-Locke et al., 2018. How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults. British Journal of Sports Medicine.",
