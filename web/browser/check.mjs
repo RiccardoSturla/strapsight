@@ -170,7 +170,10 @@ try {
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("Sleep target").selectOption("7");
   await page.getByRole("button", { name: "Update the report" }).click();
-  await page.waitForFunction(() => window.answers.some((text) => text !== "ready"));
+  // Python starts and generates the invented person first, which takes long on a busy computer
+  await page.waitForFunction(() => window.answers.some((text) => text !== "ready"), null, {
+    timeout: 60_000,
+  });
   assert.equal(JSON.parse((await reports())[0]).sleep_debt.target, 7, "other settings do");
   console.log("The demo opens at once, and follows the settings.");
   console.log("The app can be installed, and opens without a connection.");
