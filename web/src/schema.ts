@@ -438,6 +438,14 @@ export interface components {
             workout_hours: number;
             /** Longest Workout */
             longest_workout: number;
+            /** Main Sport */
+            main_sport: number | null;
+            /** Main Sport Workouts */
+            main_sport_workouts: number;
+            /** Started Workouts */
+            started_workouts: number;
+            /** Sports */
+            sports: number;
             /**
              * Longest Night
              * Format: date
@@ -447,6 +455,8 @@ export interface components {
             latest_night: string | null;
             /** Earliest Morning */
             earliest_morning: string | null;
+            /** Slowest Night */
+            slowest_night: string | null;
         };
         /**
          * RegularityOut

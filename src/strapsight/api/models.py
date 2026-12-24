@@ -401,9 +401,14 @@ class RecapOut(BaseModel):
     workouts: int
     workout_hours: float
     longest_workout: float
+    main_sport: int | None
+    main_sport_workouts: int
+    started_workouts: int
+    sports: int
     longest_night: date
     latest_night: date | None
     earliest_morning: date | None
+    slowest_night: date | None
 
 
 class ReportOut(BaseModel):

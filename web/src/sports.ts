@@ -8,7 +8,7 @@
  * owner of one export: 16, which one of the programs calls "other", and 223, which is in no list
  * and marks the activities recorded without starting them.
  */
-const SPORTS: Record<number, string> = {
+export const SPORTS: Record<number, string> = {
   1: "Running",
   6: "Walking",
   8: "Treadmill",

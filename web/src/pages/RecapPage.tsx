@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useRef } from "react";
 import { clock, duration, formatDate, toTime } from "../format";
+import { SPORTS } from "../sports";
 import type { Report } from "../types";
 import { BIRDS, Bird } from "./Bird";
 
@@ -103,6 +104,19 @@ function makeCards(report: Report): Card[] {
       after: `${recap.workouts} ${recap.workouts === 1 ? "workout" : "workouts"}. The longest lasted ${duration(recap.longest_workout)}.`,
       picture: <Weight />,
     });
+  const sport = recap.main_sport === null ? undefined : SPORTS[recap.main_sport];
+  if (sport)
+    cards.push({
+      key: "sport",
+      color: "#7c2d5e",
+      before: "Your sport was",
+      value: sport,
+      after:
+        recap.sports > 1
+          ? `${recap.main_sport_workouts} of the ${recap.started_workouts} workouts you started, among ${recap.sports} different sports.`
+          : "You did not start a workout of any other kind.",
+      picture: <Medal />,
+    });
   const longest = findNight(report, recap.longest_night);
   if (longest)
     cards.push({
@@ -112,6 +126,16 @@ function makeCards(report: Report): Card[] {
       value: duration(longest.end - longest.start),
       after: `${longest.day}, from ${clock(longest.start)} to ${clock(longest.end)}.`,
       picture: <Bed />,
+    });
+  const slowest = findNight(report, recap.slowest_night);
+  if (slowest && slowest.lowest !== null && slowest.lowestAt !== null)
+    cards.push({
+      key: "slowest",
+      color: "#1d5c7d",
+      before: "Your heart went as slow as",
+      value: `${slowest.lowest.toFixed(0)} bpm`,
+      after: `${slowest.day}, around ${clock(slowest.lowestAt)}. It is an average of ${report.curve_minutes} minutes.`,
+      picture: <Calm />,
     });
   const morning = findNight(report, recap.earliest_morning);
   if (morning)
@@ -131,9 +155,12 @@ function findNight(report: Report, date: string | null) {
   const night = report.nights.find((other) => other.date === date);
   if (!night) return null;
   const hours = (moment: string) => (Date.parse(`${moment}Z`) - toTime(night.date)) / 3_600_000;
+  const start = hours(night.start);
   return {
-    start: hours(night.start),
+    start,
     end: hours(night.end),
+    lowest: night.lowest,
+    lowestAt: night.lowest_hour === null ? null : start + night.lowest_hour,
     day: `The night before ${formatDate(toTime(night.date), "weekday")}`,
   };
 }
@@ -217,6 +244,23 @@ const Weight = () => (
     <rect x={72} y={48} width={16} height={60} rx={7} fill="#fff" />
     <rect x={192} y={48} width={16} height={60} rx={7} fill="#fff" />
     <rect x={214} y={34} width={22} height={88} rx={9} fill="#cfe59a" />
+  </Poster>
+);
+
+const Medal = () => (
+  <Poster>
+    <path d="M104 8h28l18 52h-26ZM176 8h-28l-18 52h26Z" fill="#f3b3d8" />
+    <circle cx={140} cy={96} r={40} fill="#ffd27a" />
+    <path d="m140 72 7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="var(--poster)" />
+  </Poster>
+);
+
+/** One heartbeat in a long flat line. */
+const Calm = () => (
+  <Poster>
+    <circle cx={222} cy={34} r={20} fill="#f4e3b4" />
+    <circle cx={213} cy={29} r={18} fill="var(--poster)" />
+    <path className="stroke" d="M6 100H110l5-8 5 8 6 6 6-52 6 74 6-28H274" />
   </Poster>
 );
 
