@@ -21,6 +21,7 @@ It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 | Sleep debt | How far are the last 14 days from your target? | A simple sum, not a validated measure |
 | Heart rate asleep | Was last night like your other nights? | Percentiles of your own nights |
 | What moved your nights | Is your heart rate asleep different after a workout, a late evening or many steps? | A comparison of your own nights, not an experiment |
+| Workouts | How did your heart work, compared with the same type of workout? | Percentiles of your own workouts |
 | Active minutes | How much do you move in a week? | 100 steps a minute, Tudor-Locke et al. 2018, next to the WHO recommendation |
 | Heart rate rhythm | What is the level, size and timing of your average day? | Cosinor, Cornelissen 2014 |
 

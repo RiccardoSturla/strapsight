@@ -166,6 +166,24 @@ export function makeReport(change: Partial<Report> = {}): Report {
       nights: 120,
       many_steps: 10_387,
     },
+    workouts: {
+      status: "ok",
+      workouts: [0, 7, 14, 16, 18].map((day) => ({
+        start: `${date(day)}T18:30:00`,
+        type: day === 16 ? 9 : 4,
+        minutes: day === 18 ? 6 : 30,
+        heart_rate: day === 7 ? null : 120 + day,
+        peak: day === 7 ? null : 150 + day,
+        fall: day === 7 ? null : 20 - day,
+        curve: Array.from({ length: day === 18 ? 21 : 45 }, (_, minute) =>
+          day === 7 ? null : 90 + minute,
+        ),
+      })),
+      usual: [{ type: 4, low: 110, high: 130, minutes: 30, workouts: 12 }],
+      lead: 5,
+      trail: 10,
+      compared_from: 10,
+    },
     recap: {
       days: 21,
       heart_beats: 1_900_000,

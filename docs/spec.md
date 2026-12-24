@@ -227,23 +227,34 @@ Minutes in the last 7 days inside a recorded workout, or with 100 steps or more.
 - **Not used:** heart rate zones. No source for their limits could be checked, and they need an estimated maximum heart rate.
 - **Minimum data†:** 5 days with 80% of the minutes known in the last 7. Weeks are counted back from the last day, trips included.
 
-### 3.10 Recap
+### 3.10 Workouts
+Each workout as it was recorded, next to the other ones of the same type.
+
+- **Values of a workout:** length, mean and highest minute of heart rate, missing if half of it has no heart rate. The curve goes from 5 minutes before to 10 after.
+- **Usual range:** from the 10th to the 90th percentile of the mean heart rate, for each type with 10 workouts† of at least 10 minutes†. Trips are included.
+- **Type:** the export has a number and not a name, and no source for the names was found. The number is shown as it is.
+- **Fall after the end:** the higher of the last two minutes, minus the value 2 minutes after the end. It is shown for each workout, without a range or a trend.
+- **Why no trend:** heart rate recovery is measured from the peak of a maximal test in a laboratory [16], and wrist sensors see the fall late [17]. In the real export examined, workouts of the same type differ by much more than any change over time, and one says nothing about the next.
+- **Not used:** pace and distance, which are nearly always missing, calories, which are an estimate that cannot be checked, and training load.
+
+### 3.11 Recap
 Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
-### 3.11 Not calculable
+### 3.12 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
 
 ## 4. Screens
 
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed, is kept in the browser and can be restored in one tap. The demo starts here.
 2. **Night.** One night at a time: heart rate over the usual range, stages, every night on one chart, and what moved them. A night can be chosen on the wheel, on that chart, by date or one by one.
-3. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
-4. **Heart rate.** Daily rhythm with and without workouts.
-5. **Body.** The body age, its parts and the daily rhythm of the heart.
-6. **Recap.** Counts and records of the recording, one poster each.
-7. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
-8. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
-9. **Methods.** Formulas, sources, limits, and the path the data take.
+3. **Workouts.** One workout at a time: heart rate, its fall after the end, and every workout of the same type on one chart.
+4. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
+5. **Heart rate.** Daily rhythm with and without workouts.
+6. **Body.** The body age, its parts and the daily rhythm of the heart.
+7. **Recap.** Counts and records of the recording, one poster each.
+8. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
+9. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+10. **Methods.** Formulas, sources, limits, and the path the data take.
 
 A line at the top says when the report shows the invented person. For an open export there is no line: "Your export" in the bar at the top says whether it is saved, and closes or deletes it. The browser keeps the file and its password in memory until the export is closed or the page is left. The version inside the browser can also keep one export between visits, only if asked: the columns that the analysis reads, the last report and the settings, without the password and the profile. It then opens by itself, and can be deleted on the same page.
 
@@ -307,7 +318,7 @@ These guarantees cover the app, not the computer or browser it runs on.
 
 The generator starts from invented parameters and a fixed seed. It writes files with the same structure and defects as a real export: byte order mark, escaped quotes, mixed time zones, the one-day shift, the wrong `hr` column, nights across midnight, `24:xx` rows, gaps, and one trip across time zones. Known true values let the tests check what the metrics recover.
 
-The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit. The heart also beats faster in the nights after a workout and in those that start late, by amounts the tests know.
+The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit. It trains with three types of workout, and heart rate follows the effort with a delay. The heart also beats faster in the nights after a workout and in those that start late, by amounts the tests know.
 
 ## 7. Key tests
 
@@ -320,6 +331,7 @@ The person in the demo has a full year of data and a less regular heart rate: it
 | Sleep debt | Missing nights are never counted as zero |
 | Heart rate | Recovers known level, amplitude and peak time, including peaks near midnight |
 | What moved the nights | Recovers known differences, also when the kinds of day overlap; finds none where there is none |
+| Workouts | Recovers type, length and the fall of heart rate; no numbers without enough heart rate |
 | Active minutes | A minute counts once; weeks with too few days are left out |
 | Intervals | Cover the true value at roughly the stated rate in simulation |
 | Modes | Demo rejects uploads at the API level; a wrong configuration starts the demo |
@@ -341,3 +353,5 @@ The person in the demo has a full year of data and a less regular heart rate: it
 13. Windred DP et al. (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*. doi:10.1093/sleep/zsad253. Tables 1 and 2 checked in the full text.
 14. Tudor-Locke C et al. (2018). How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults: a narrative review. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2017-097628. Abstract only.
 15. Bull FC et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2020-102955. Checked in the full text.
+16. Cole CR et al. (1999). Heart-rate recovery immediately after exercise as a predictor of mortality. *New England Journal of Medicine*. doi:10.1056/NEJM199910283411804. Abstract only.
+17. Bretonneau Q et al. (2024). Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor (Polar Unite). *International Journal of Sports Physiology and Performance*. doi:10.1123/ijspp.2023-0120. Abstract only.

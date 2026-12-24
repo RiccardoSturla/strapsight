@@ -8,12 +8,19 @@ import { NightPage } from "./pages/NightPage";
 import { QualityPage } from "./pages/QualityPage";
 import { RecapPage } from "./pages/RecapPage";
 import { SleepPage } from "./pages/SleepPage";
+import { WorkoutsPage } from "./pages/WorkoutsPage";
 import { YearPage } from "./pages/YearPage";
 import { SettingsDialog } from "./SettingsDialog";
 import type { Config, NotCalculable, Report, Settings } from "./types";
 
 /** On a phone the main pages are at the bottom of the screen, within reach of the thumb. */
-const MAIN = { year: "Year", night: "Night", body: "Body", recap: "Recap" };
+const MAIN = {
+  year: "Year",
+  night: "Night",
+  workouts: "Workouts",
+  body: "Body",
+  recap: "Recap",
+};
 const OTHER = { sleep: "Sleep", heart: "Heart rate", quality: "Data quality", methods: "Methods" };
 const PAGES = { ...MAIN, export: "Your export", ...OTHER };
 type Page = keyof typeof PAGES;
@@ -200,6 +207,7 @@ export function App({ backend }: { backend: Backend }) {
               />
             )}
             {page === "night" && <NightPage report={view.report} date={night} onDate={setNight} />}
+            {page === "workouts" && <WorkoutsPage log={view.report.workouts} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
             {page === "body" && <BodyPage report={view.report} onAge={() => setEditing(true)} />}
