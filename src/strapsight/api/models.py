@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chronotype
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
 from strapsight.metrics.regularity import SleepRegularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt
@@ -141,6 +142,17 @@ class SocialJetLagOut(BaseModel):
     nights: list[MidpointOut]
 
 
+class ChronotypeOut(BaseModel):
+    """The middle of sleep on free days, in hours since local midnight, compared with others."""
+
+    status: Literal["ok"] = "ok"
+    midpoint: IntervalOut
+    bird: Bird
+    first_quarter: float
+    last_quarter: float
+    nights: int
+
+
 class TargetOut(BaseModel):
     """Sleep debt for one target, in hours."""
 
@@ -232,6 +244,18 @@ class NightOut(BaseModel):
     away: bool
 
 
+class RecapOut(BaseModel):
+    """What the strap counted, and the nights that stand out by date of waking up."""
+
+    days: int
+    heart_beats: int | None
+    recorded_hours: float
+    steps: int | None
+    longest_night: date
+    latest_night: date | None
+    earliest_morning: date | None
+
+
 class ReportOut(BaseModel):
     """The quality of the data and every metric."""
 
@@ -241,9 +265,11 @@ class ReportOut(BaseModel):
     average_night: float
     regularity: Annotated[RegularityOut | NotCalculableOut, Field(discriminator="status")]
     social_jet_lag: Annotated[SocialJetLagOut | NotCalculableOut, Field(discriminator="status")]
+    chronotype: Annotated[ChronotypeOut | NotCalculableOut, Field(discriminator="status")]
     sleep_debt: Annotated[SleepDebtOut | NotCalculableOut, Field(discriminator="status")]
     rhythm: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
     rhythm_with_workouts: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
+    recap: RecapOut
 
 
 AnalysisOut = Annotated[ReportOut | NotCalculableOut, Field(discriminator="status")]
@@ -259,9 +285,11 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         average_night=report.average_night,
         regularity=_regularity(report.regularity),
         social_jet_lag=_social_jet_lag(report.social_jet_lag),
+        chronotype=_chronotype(report.chronotype),
         sleep_debt=_sleep_debt(report.sleep_debt),
         rhythm=_rhythm(report.rhythm),
         rhythm_with_workouts=_rhythm(report.rhythm_with_workouts),
+        recap=RecapOut(**vars(report.recap)),
     )
 
 
@@ -296,6 +324,18 @@ def _social_jet_lag(result: SocialJetLag | NotCalculable) -> SocialJetLagOut | N
         free_midpoint=result.free_midpoint,
         work_midpoint=result.work_midpoint,
         nights=[MidpointOut(**row) for row in _rows(result.midpoints, "date")],
+    )
+
+
+def _chronotype(result: Chronotype | NotCalculable) -> ChronotypeOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return ChronotypeOut(
+        midpoint=IntervalOut(value=result.value, low=result.low, high=result.high),
+        bird=result.bird,
+        first_quarter=FIRST_QUARTER,
+        last_quarter=LAST_QUARTER,
+        nights=result.nights,
     )
 
 

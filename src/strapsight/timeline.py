@@ -1,5 +1,6 @@
 """One consistent timeline: nights, time zones and the state of every minute."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from datetime import date
 from itertools import pairwise
@@ -36,6 +37,8 @@ class Timeline:
 
     - `state`: "asleep", "awake" or "unknown". Unknown never means awake.
     - `heart_rate`: missing when nothing was recorded, or its exact time is not known.
+    - `steps`: zero when nothing was recorded. Missing if its exact time is not known, or if the
+      export has no steps at all.
     - `utc_offset`: minutes to add for local time, missing while the time zone is not known.
     - `workout`: whether a workout was recorded.
     """
@@ -107,6 +110,7 @@ class _Records:
 
     stage: pd.Series[str]
     heart_rate: pd.Series[float]
+    steps: pd.Series[float]
     worn: pd.DatetimeIndex
     """Minutes covered by a heart rate record, given the recording interval."""
 
@@ -122,7 +126,7 @@ def build_timeline(
     sleep = parse_sleep_minutes(tables["SLEEP_MINUTE"])
     sleep["label"] -= pd.Timedelta(days=shift.days)
     table = tables["HEARTRATE_AUTO"]
-    all_heart_rate = _by_label(table)
+    all_heart_rate = _by_label(table, "heartRate")
     interval = _recording_interval(all_heart_rate)
     sleep, unworn = _drop_unworn_sleep(sleep, _covered(all_heart_rate, interval))
     nights, unplaced = _find_nights(sleep, tables["SLEEP"], home_zone)
@@ -130,14 +134,18 @@ def build_timeline(
         return NotCalculable("no night has a recognisable time zone")
 
     clock_change = table["date"].isin(table.loc[table["time"] >= "24", "date"])
-    heart_rate = _by_label(table[~clock_change])
+    heart_rate = _by_label(table[~clock_change], "heartRate")
+    steps = tables["ACTIVITY_MINUTE"]
+    steps_clock_change = steps["date"].isin(table.loc[clock_change, "date"])
     records = _Records(
         stage=sleep.drop_duplicates("label").set_index("label")["stage"],
         heart_rate=heart_rate,
+        steps=_by_label(steps[~steps_clock_change], "steps"),
         worn=_covered(heart_rate, interval),
     )
     minutes = _combine(records, _find_stays(nights))
     _add_clock_change_days(minutes, table[clock_change], nights, interval)
+    _add_clock_change_steps(minutes, steps[steps_clock_change], nights)
     minutes["workout"] = _find_workouts(tables["SPORT"], pd.DatetimeIndex(minutes.index))
     return Timeline(minutes, nights, shift, unplaced, interval, unworn)
 
@@ -246,12 +254,12 @@ def _find_stays(nights: pd.DataFrame) -> list[_Stay]:
     return stays
 
 
-def _by_label(table: pd.DataFrame) -> pd.Series[float]:
-    """Return heart rate indexed by local time label."""
-    rate = pd.Series(
-        table["heartRate"].to_numpy(dtype="float64"), index=pd.DatetimeIndex(parse_labels(table))
+def _by_label(table: pd.DataFrame, column: str) -> pd.Series[float]:
+    """Return one column indexed by local time label."""
+    values = pd.Series(
+        table[column].to_numpy(dtype="float64"), index=pd.DatetimeIndex(parse_labels(table))
     )
-    return rate[~rate.index.duplicated()].sort_index()
+    return values[~values.index.duplicated()].sort_index()
 
 
 def _recording_interval(heart_rate: pd.Series[float]) -> int:
@@ -286,6 +294,7 @@ def _combine(records: _Records, stays: list[_Stay]) -> pd.DataFrame:
         {
             "state": pd.Series("unknown", index=index, dtype=states),
             "heart_rate": np.nan,
+            "steps": np.nan,
             "utc_offset": np.nan,
         }
     )
@@ -294,6 +303,9 @@ def _combine(records: _Records, stays: list[_Stay]) -> pd.DataFrame:
         minutes.loc[inside, "state"] = _read_states(inside, records, stay.offset)
         rate = records.heart_rate.reindex(inside.tz_localize(None) + stay.offset)
         minutes.loc[inside, "heart_rate"] = rate.to_numpy()
+        if not records.steps.empty:
+            steps = records.steps.reindex(inside.tz_localize(None) + stay.offset, fill_value=0.0)
+            minutes.loc[inside, "steps"] = steps.to_numpy()
         minutes.loc[inside, "utc_offset"] = stay.offset / MINUTE
     for before, after in pairwise(stays):
         between = index[(index >= before.end) & (index < after.start)]
@@ -334,17 +346,33 @@ def _add_clock_change_days(
     When clocks go back, heart rate counts the minutes from midnight. The offset at midnight,
     which is the one of the night before, therefore holds for the whole day.
     """
-    for day, rows in table.groupby("date"):
-        earlier = nights.loc[: pd.Timestamp(str(day)), "utc_offset"]
-        if earlier.empty:
-            continue
-        rate = _by_label(rows)
-        offset = pd.Timedelta(minutes=int(earlier.iloc[-1]))
-        rate.index = pd.DatetimeIndex(rate.index).tz_localize("UTC") - offset
-
+    for rate in _place_by_day(table, "heartRate", nights):
         covered = _covered(rate, interval)
         covered = covered[covered.isin(minutes.index)]
         unknown = covered[(minutes.loc[covered, "state"] == "unknown").to_numpy()]
         minutes.loc[unknown, "state"] = "awake"
         rate = rate[rate.index.isin(minutes.index)]
         minutes.loc[rate.index, "heart_rate"] = rate
+
+
+def _add_clock_change_steps(
+    minutes: pd.DataFrame, table: pd.DataFrame, nights: pd.DataFrame
+) -> None:
+    """Place the steps of days with 24:xx labels, which follow the same rule."""
+    for steps in _place_by_day(table, "steps", nights):
+        placed = steps[steps.index.isin(minutes.index)]
+        minutes.loc[placed.index, "steps"] = placed
+
+
+def _place_by_day(
+    table: pd.DataFrame, column: str, nights: pd.DataFrame
+) -> Iterator[pd.Series[float]]:
+    """Move each day to UTC with the offset of the night before. Without one, it is left out."""
+    for day, rows in table.groupby("date"):
+        earlier = nights.loc[: pd.Timestamp(str(day)), "utc_offset"]
+        if earlier.empty:
+            continue
+        values = _by_label(rows, column)
+        offset = pd.Timedelta(minutes=int(earlier.iloc[-1]))
+        values.index = pd.DatetimeIndex(values.index).tz_localize("UTC") - offset
+        yield values

@@ -19,7 +19,7 @@ Strapsight reads a Zepp export from an Amazfit Helio Strap and reports sleep and
 | `SLEEP_MINUTE` | Sleep and wake, minute by minute (main sleep source) |
 | `SLEEP` | Checking `SLEEP_MINUTE`, and working out the time zone |
 | `HEARTRATE_AUTO` | Heart rate, and whether the strap was worn |
-| `ACTIVITY_MINUTE` | Independent check of sleep dates |
+| `ACTIVITY_MINUTE` | Steps, and an independent check of sleep dates |
 | `SPORT` | Excluding workouts from the heart rate rhythm |
 
 `USER` is never opened. The remaining files are ignored.
@@ -117,7 +117,21 @@ The sign is kept: positive means later on free days. A night belongs to the day 
 - **Limits:** the original definition assumes no alarm clock on free days, which the export cannot tell. Irregular shifts make the metric unsuitable. The difference also partly reflects catching up on sleep.
 - **Sources:** concept from Wittmann et al. 2006 [2]; formula from Roenneberg et al. 2019 [3].
 
-### 3.3 Sleep debt
+### 3.3 Chronotype
+Whether the user is an early or a late type, compared with other people.
+
+```
+MSF = mean midpoint of sleep on free days
+```
+
+The midpoint, free days and trips follow 3.2. Fischer et al. measured the midpoint of sleep on weekends in 53,689 people in the United States and reported when a quarter of them were earlier (02:24) and later (04:15), the mean (03:26), and the start of "very late" types (06:00). These values divide people into five groups. Each has the name of a bird, which is ours and not the study's.
+
+- **Minimum data†:** 8 free nights.
+- **Shown:** the bird, the midpoint with its interval, and its place among the groups.
+- **Limits:** an alarm clock on free days is not known. Types change with age, which this comparison leaves out. The study asked about one night per person, so its groups are wider than those of usual habits would be.
+- **Source:** Fischer et al. 2017 [8].
+
+### 3.4 Sleep debt
 How far recent sleep is from a target chosen by the user.
 
 ```
@@ -132,7 +146,7 @@ A night counts for the day of waking up, a nap for the day on which it happens. 
 - **Limits:** the export cannot reveal how much sleep a person needs, and needs differ between people [4]. Whether extra sleep fully repays lost sleep is an assumption. A night cut short by an empty battery looks like a short night. A nap on a day of travel between time zones can be missed.
 - **Sources:** we found no original paper that defines this exact sum, so it is presented as a simple indicator and not as a validated measure. A 14-day window matches the length of the experiment in Van Dongen et al. 2003 [5], which estimated a limit of 15.84 hours awake per day, or about 8.2 hours of sleep. The consensus recommendation for adults is 7 hours or more [6].
 
-### 3.4 Daily heart rate rhythm
+### 3.5 Daily heart rate rhythm
 The average level, size and timing of the daily heart rate cycle.
 
 ```
@@ -152,7 +166,10 @@ Minutes inside a workout and in the following 60 minutes† are excluded from th
 - **Trips** are left out.
 - **Source:** Cornelissen 2014 [7].
 
-### 3.5 Not calculable
+### 3.6 Recap
+Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
+
+### 3.7 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
 
 ## 4. Screens
@@ -160,9 +177,10 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
 2. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
 3. **Heart rate.** Daily rhythm with and without workouts.
-4. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
-5. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
-6. **Methods.** Formulas, sources, limits, and the path the data take.
+4. **Recap.** Counts and records of the recording, one poster each.
+5. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
+6. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+7. **Methods.** Formulas, sources, limits, and the path the data take.
 
 A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
 
@@ -249,3 +267,4 @@ The person in the demo has a full year of data and a less regular heart rate: it
 5. Van Dongen HPA et al. (2003). The cumulative cost of additional wakefulness. *Sleep*. doi:10.1093/sleep/26.2.117. Abstract only.
 6. Watson NF et al. (2015). Recommended amount of sleep for a healthy adult. *Sleep* 38(6):843-844. doi:10.5665/sleep.4716. Checked in the full text.
 7. Cornelissen G (2014). Cosinor-based rhythmometry. *Theoretical Biology and Medical Modelling*. doi:10.1186/1742-4682-11-16. Formula checked in the full text.
+8. Fischer D et al. (2017). Chronotypes in the US: influence of age and sex. *PLoS ONE* 12(6):e0178782. doi:10.1371/journal.pone.0178782. Values checked in the full text.

@@ -101,6 +101,13 @@ header {
   border-radius: 99px;
   background: none;
 }
+a.plain {
+  text-decoration: none;
+}
+a.plain[aria-current] {
+  background: var(--ink);
+  color: var(--ground);
+}
 .plain:disabled {
   visibility: hidden;
 }
@@ -622,6 +629,13 @@ th {
   stroke: var(--ink);
   stroke-width: 2.5;
 }
+.middle {
+  fill: var(--away);
+}
+.spread {
+  fill: var(--ink);
+  opacity: 0.35;
+}
 .shift {
   fill: none;
   stroke: var(--ink);
@@ -639,6 +653,63 @@ th {
 }
 .share i + i {
   background: var(--ink);
+}
+.bird {
+  max-width: 22rem;
+}
+
+/* Recap */
+.steps {
+  display: flex;
+  gap: 0.5rem;
+}
+.reel {
+  --edge: max(clamp(1rem, 4vw, 2.5rem), (100vw - 1240px) / 2 + 2.5rem);
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding: 0.4rem var(--edge) 1.2rem;
+  list-style: none;
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x mandatory;
+}
+.reel li {
+  display: flex;
+  flex: 0 0 min(82vw, 21rem);
+  flex-direction: column;
+  height: 29rem;
+  padding: 1.6rem;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--poster);
+  color: #fff;
+  font-size: 1.06rem;
+  scroll-snap-align: start;
+}
+.reel strong {
+  margin-block: 0.4rem;
+  font-size: 2.7rem;
+  font-weight: 760;
+  font-stretch: 108%;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.reel svg {
+  margin-block: auto;
+}
+.stroke {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stroke.dots {
+  stroke-dasharray: 1 13;
+}
+.stroke.legs {
+  stroke: #241a55;
+  stroke-width: 8;
 }
 .arrange {
   display: grid;
@@ -878,6 +949,13 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 1.4rem;
   }
+  header {
+    gap: 0.5rem;
+  }
+  header .plain {
+    padding-inline: 0.8rem;
+    font-size: 0.92rem;
+  }
   header nav {
     position: fixed;
     z-index: 3;
@@ -906,6 +984,9 @@ dialog::backdrop {
   }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .steps {
+    display: none;
   }
   .metrics {
     grid-template-columns: 1fr;

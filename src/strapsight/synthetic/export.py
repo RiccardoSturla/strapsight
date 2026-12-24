@@ -152,7 +152,8 @@ def _simulate_minutes(
     rate += person.awake_heart_rate * awake
     minutes["heartRate"] = np.clip(np.rint(rate), 35, 200).astype(int)
 
-    walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & (rng.random(len(hour)) < 0.2)
+    out = rng.random(len(hour)) < person.walking_share
+    walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & out
     minutes["steps"] = np.where(walking | workout | commute, rng.integers(5, 110, len(hour)), 0)
     return minutes
 

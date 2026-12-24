@@ -1,12 +1,20 @@
 import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { BirdScale } from "../charts/BirdScale";
 import { type FreeDays, toCalendar } from "../charts/nights";
 import { WeekendChart } from "../charts/WeekendChart";
 import { Wheel } from "../charts/Wheel";
 import { between, clock, duration } from "../format";
 import type { NotCalculable, Report, Rhythm, SleepDebt, SocialJetLag } from "../types";
 import { Arrange } from "./Arrange";
+import { BIRDS, Bird } from "./Bird";
 import { RhythmChart } from "./HeartPage";
-import { DebtFacts, JetLagFacts, RegularityFacts, RhythmFacts } from "./MetricFacts";
+import {
+  ChronotypeFacts,
+  DebtFacts,
+  JetLagFacts,
+  RegularityFacts,
+  RhythmFacts,
+} from "./MetricFacts";
 import { MiniBars, MiniLine, MiniShift } from "./Mini";
 import { useOrder } from "./order";
 import { DebtChart, RegularityChart } from "./SleepCharts";
@@ -17,6 +25,7 @@ const PARTS = {
   glance: "At a glance",
   regularity: "How alike your days are",
   weekend: "Your weekend time zone",
+  bird: "Your bird",
   balance: "Your sleep balance",
   heart: "Your heart through the day",
   quality: "How complete the data are",
@@ -73,6 +82,13 @@ export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
             picture: <MiniShift from={result.work_midpoint} to={result.free_midpoint} />,
           })}
         </Tile>
+        <Tile name="Your bird" part="bird" result={report.chronotype}>
+          {(result) => ({
+            value: BIRDS[result.bird].name,
+            note: BIRDS[result.bird].place,
+            picture: <Bird kind={result.bird} />,
+          })}
+        </Tile>
         <Tile name="Sleep balance" part="balance" result={debt}>
           {(result) => ({
             value: duration(debtFor(result, target)),
@@ -83,13 +99,6 @@ export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
                 target={target}
               />
             ),
-          })}
-        </Tile>
-        <Tile name="Average heart rate" part="heart" result={rhythm}>
-          {(result) => ({
-            value: `${result.mean.value.toFixed(0)} bpm`,
-            note: "day and night",
-            picture: <MiniLine values={result.curve.map((point) => point.observed)} />,
           })}
         </Tile>
       </section>
@@ -120,6 +129,18 @@ export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
           ),
           range: `${between(result.difference.low, result.difference.high, "later", "earlier")}.`,
           facts: <JetLagFacts result={result} />,
+        })}
+      </Chapter>
+    ),
+    bird: (
+      <Chapter part="bird" metric="Chronotype" result={report.chronotype}>
+        {(result) => ({
+          value: BIRDS[result.bird].name,
+          unit: "",
+          text: `${BIRDS[result.bird].habit} On free days the middle of your night is at ${clock(result.midpoint.value)}. ${BIRDS[result.bird].place}, in a study of 53,689 people.`,
+          chart: <BirdScale result={result} />,
+          range: `Between ${clock(result.midpoint.low)} and ${clock(result.midpoint.high)}.`,
+          facts: <ChronotypeFacts result={result} />,
         })}
       </Chapter>
     ),
@@ -270,7 +291,7 @@ function Chapter<T extends { status: "ok" }>(props: {
       {shown ? (
         <>
           <p className="headline">
-            {shown.value} <span>{shown.unit}</span>
+            {shown.value} {shown.unit && <span>{shown.unit}</span>}
           </p>
           <p>{shown.text}</p>
           {shown.chart}

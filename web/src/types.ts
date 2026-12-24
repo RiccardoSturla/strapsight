@@ -10,5 +10,6 @@ export type NotCalculable = Schemas["NotCalculableOut"];
 export type Interval = Schemas["IntervalOut"];
 export type Regularity = Schemas["RegularityOut"];
 export type SocialJetLag = Schemas["SocialJetLagOut"];
+export type Chronotype = Schemas["ChronotypeOut"];
 export type Rhythm = Schemas["RhythmOut"];
 export type SleepDebt = Schemas["SleepDebtOut"];

@@ -4,15 +4,16 @@ import { type Export, ExportPage } from "./pages/ExportPage";
 import { HeartPage } from "./pages/HeartPage";
 import { MethodsPage } from "./pages/MethodsPage";
 import { QualityPage } from "./pages/QualityPage";
+import { RecapPage } from "./pages/RecapPage";
 import { SleepPage } from "./pages/SleepPage";
 import { YearPage } from "./pages/YearPage";
 import { SettingsDialog } from "./SettingsDialog";
 import type { Config, NotCalculable, Report, Settings } from "./types";
 
 /** On a phone the main pages are at the bottom of the screen, within reach of the thumb. */
-const MAIN = { year: "Year", sleep: "Sleep", heart: "Heart rate", export: "Your export" };
+const MAIN = { year: "Year", sleep: "Sleep", heart: "Heart rate", recap: "Recap" };
 const OTHER = { quality: "Data quality", methods: "Methods" };
-const PAGES = { ...MAIN, ...OTHER };
+const PAGES = { ...MAIN, export: "Your export", ...OTHER };
 type Page = keyof typeof PAGES;
 
 const DEFAULTS: Settings = {
@@ -102,6 +103,9 @@ export function App({ backend }: { backend: Backend }) {
       <header className="wrap">
         <span className="brand">Strapsight</span>
         <Links label="Pages" pages={MAIN} current={page} />
+        <a className="plain" href="#export" aria-current={page === "export" ? "page" : undefined}>
+          Your export
+        </a>
         <button
           type="button"
           className="plain"
@@ -150,6 +154,7 @@ export function App({ backend }: { backend: Backend }) {
             {page === "year" && <YearPage report={view.report} free={settings} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
+            {page === "recap" && <RecapPage report={view.report} />}
             {page === "quality" && <QualityPage report={view.report} />}
           </>
         )}

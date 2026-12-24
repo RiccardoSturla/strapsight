@@ -256,3 +256,24 @@ def test_workouts_are_placed_in_universal_time() -> None:
     assert workout[workout].index.tolist() == [first, first + timedelta(minutes=1)]
 
     assert not build(tables | {"SPORT": sport.iloc[:0]}).minutes["workout"].any()
+
+
+@pytest.mark.parametrize("first_day", [date(2025, 10, 20), date(2025, 8, 20)])
+def test_steps_are_placed_at_the_right_moment(first_day: date) -> None:
+    """The first person meets the autumn clock change, the second a trip."""
+    trip = Trip(date(2025, 9, 3), date(2025, 9, 12), "America/New_York")
+    export = make_export(Person(first_day=first_day, days=35, trip=trip))
+    tables = read(export)
+    timeline = build(tables)
+    steps = timeline.minutes["steps"]
+
+    walked = timeline.minutes[steps > 0]
+    assert (walked["state"] != "asleep").all()
+    # Only the steps of the hours in which the clock changed at an unknown moment are left out
+    assert 0.95 < steps.sum() / tables["ACTIVITY_MINUTE"]["steps"].sum() <= 1
+    assert timeline.minutes.loc[steps.isna(), "utc_offset"].isna().all()
+
+
+def test_an_export_without_steps_has_none(tables: dict[str, pd.DataFrame]) -> None:
+    empty = tables["ACTIVITY_MINUTE"].iloc[:0]
+    assert build(tables | {"ACTIVITY_MINUTE": empty}).minutes["steps"].isna().all()
