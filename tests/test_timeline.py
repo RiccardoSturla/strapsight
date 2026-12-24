@@ -251,9 +251,13 @@ def test_workouts_are_placed_in_universal_time() -> None:
             "sportTime(s)": [90, 600],
         }
     )
-    workout = build(tables | {"SPORT": sport}).minutes["workout"]
+    timeline = build(tables | {"SPORT": sport})
+    workout = timeline.minutes["workout"]
     first = pd.Timestamp("2025-08-12 17:00", tz="UTC")
     assert workout[workout].index.tolist() == [first, first + timedelta(minutes=1)]
+    assert len(timeline.workouts) == 1
+    assert len(timeline.between(date(2025, 8, 12), date(2025, 8, 12)).workouts) == 1
+    assert timeline.between(date(2025, 8, 13), date(2025, 8, 20)).workouts.empty
 
     assert not build(tables | {"SPORT": sport.iloc[:0]}).minutes["workout"].any()
 

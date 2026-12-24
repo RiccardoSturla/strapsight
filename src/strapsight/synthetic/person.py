@@ -44,6 +44,10 @@ class Person:
     """When a half-hour walk to or from work begins, on workdays."""
     commute_steps: tuple[int, int] = (5, 110)
     """Range of the steps in a minute of those walks."""
+    varied_workouts: bool = False
+    """Workouts of three types, with some left out. Otherwise the same one every third day."""
+    heart_rate_lag: float = 0.0
+    """Minutes that heart rate takes to follow a workout, as a time constant."""
     workout_effect: float = 0.0
     """Beats per minute added to the night after a workout."""
     late_effect: float = 0.0
@@ -76,6 +80,8 @@ DEMO_PERSON = Person(
     awake_heart_rate=14.0,
     commute_hours=(8.0, 17.75),
     commute_steps=(80, 115),
+    varied_workouts=True,
+    heart_rate_lag=2.5,
     workout_effect=2.5,
     late_effect=1.5,
     walking_share=0.07,

@@ -1,7 +1,7 @@
 """One consistent timeline: nights, time zones and the state of every minute."""
 
 from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from itertools import pairwise
 from zoneinfo import ZoneInfo
@@ -61,6 +61,13 @@ class Timeline:
     """Usual minutes between two heart rate records."""
     unworn_episodes: int
     """Sleep episodes left out because the strap was not worn, for example while charging."""
+    workouts: pd.DataFrame = field(
+        default_factory=lambda: pd.DataFrame(columns=["start", "end", "type"])
+    )
+    """One row per recorded workout, in order: `start` and `end` in UTC, and `type`.
+
+    The type is a number whose meaning is not in the export.
+    """
 
     def away_minutes(self) -> pd.Series[bool]:
         """Return whether each minute belongs to a trip, travel included.
@@ -93,7 +100,12 @@ class Timeline:
             kept |= (index >= nights["start"].iloc[0]) & (index < nights["end"].iloc[0])
         if not next_nights.empty:
             kept &= index < next_nights["start"].iloc[0]
-        return replace(self, minutes=self.minutes[kept], nights=nights)
+        workouts = self.workouts.iloc[:0]
+        if kept.any() and not self.workouts.empty:
+            first, last = index[kept][0], index[kept][-1]
+            start = self.workouts["start"]
+            workouts = self.workouts[(start >= first) & (start < last + MINUTE)]
+        return replace(self, minutes=self.minutes[kept], nights=nights, workouts=workouts)
 
 
 @dataclass(frozen=True)
@@ -147,16 +159,26 @@ def build_timeline(
     minutes = _combine(records, _find_stays(nights))
     _add_clock_change_days(minutes, table[clock_change], nights, interval)
     _add_clock_change_steps(minutes, steps[steps_clock_change], nights)
-    minutes["workout"] = _find_workouts(tables["SPORT"], pd.DatetimeIndex(minutes.index))
-    return Timeline(minutes, nights, shift, unplaced, interval, unworn)
+    index = pd.DatetimeIndex(minutes.index)
+    workouts = _find_workouts(tables["SPORT"], index)
+    minutes["workout"] = _during(workouts, index)
+    return Timeline(minutes, nights, shift, unplaced, interval, unworn, workouts)
 
 
-def _find_workouts(sport: pd.DataFrame, index: pd.DatetimeIndex) -> NDArray[np.bool_]:
-    """Return whether each minute belongs to a workout. Their start is in UTC."""
+def _find_workouts(sport: pd.DataFrame, index: pd.DatetimeIndex) -> pd.DataFrame:
+    """Return the workouts inside the recording. Their start is in UTC."""
     start = pd.to_datetime(sport["startTime"], utc=True)
     end = start + pd.to_timedelta(sport["sportTime(s)"], unit="s")
+    workouts = pd.DataFrame({"start": start, "end": end, "type": sport["type"]})
+    inside = (end > index[0]) & (start < index[-1] + MINUTE)
+    return workouts[inside].sort_values("start", ignore_index=True)
+
+
+def _during(workouts: pd.DataFrame, index: pd.DatetimeIndex) -> NDArray[np.bool_]:
+    """Return whether each minute belongs to a workout."""
     workout = np.zeros(len(index), dtype=bool)
-    first, last = index.searchsorted(start.dt.floor("min")), index.searchsorted(end)
+    first = index.searchsorted(workouts["start"].dt.floor("min"))
+    last = index.searchsorted(workouts["end"])
     for begin, stop in zip(first, last, strict=True):
         workout[begin:stop] = True
     return workout

@@ -16,6 +16,7 @@ from strapsight.metrics.regularity import SleepRegularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt
 from strapsight.metrics.sleeping_heart_rate import BIN_MINUTES, NightDetails, UsualHeartRate
 from strapsight.metrics.social_jet_lag import SATURDAY, SUNDAY, FreeDays, SocialJetLag
+from strapsight.metrics.workouts import LEAD, MIN_MINUTES, TRAIL, WorkoutLog
 from strapsight.quality import QualityReport
 from strapsight.report import Preferences, Report
 from strapsight.result import NotCalculable
@@ -332,6 +333,39 @@ class NightEffectsOut(BaseModel):
     many_steps: float | None
 
 
+class WorkoutOut(BaseModel):
+    """One recorded workout. The type is a number without a name in the export."""
+
+    start: datetime
+    type: int
+    minutes: float
+    heart_rate: float | None
+    peak: float | None
+    fall: float | None
+    curve: list[int | None]
+
+
+class UsualWorkoutOut(BaseModel):
+    """The range of the mean heart rate in 8 of 10 workouts of one type."""
+
+    type: int
+    low: float
+    high: float
+    minutes: float
+    workouts: int
+
+
+class WorkoutLogOut(BaseModel):
+    """Every workout. The curves begin `lead` minutes before and end `trail` minutes after."""
+
+    status: Literal["ok"] = "ok"
+    workouts: list[WorkoutOut]
+    usual: list[UsualWorkoutOut]
+    lead: int
+    trail: int
+    compared_from: int
+
+
 class RecapOut(BaseModel):
     """What the strap counted, and the nights that stand out by date of waking up."""
 
@@ -363,6 +397,7 @@ class ReportOut(BaseModel):
     body_age: Annotated[BodyAgeOut | NotCalculableOut, Field(discriminator="status")]
     active_week: Annotated[ActiveWeekOut | NotCalculableOut, Field(discriminator="status")]
     night_effects: Annotated[NightEffectsOut | NotCalculableOut, Field(discriminator="status")]
+    workouts: Annotated[WorkoutLogOut | NotCalculableOut, Field(discriminator="status")]
     recap: RecapOut
 
 
@@ -388,6 +423,7 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         body_age=_body_age(report.body_age),
         active_week=_active_week(report.active_week),
         night_effects=_night_effects(report.night_effects),
+        workouts=_workouts(report.workouts),
         recap=RecapOut(**vars(report.recap)),
     )
 
@@ -542,6 +578,33 @@ def _night_effects(result: NightEffects | NotCalculable) -> NightEffectsOut | No
         ],
         nights=result.nights,
         many_steps=result.many_steps,
+    )
+
+
+def _known(value: float) -> float | None:
+    return None if pd.isna(value) else float(value)
+
+
+def _workouts(result: WorkoutLog | NotCalculable) -> WorkoutLogOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return WorkoutLogOut(
+        workouts=[
+            WorkoutOut(
+                start=row["start"],
+                type=row["type"],
+                minutes=row["minutes"],
+                heart_rate=_known(row["heart_rate"]),
+                peak=_known(row["peak"]),
+                fall=_known(row["fall"]),
+                curve=[None if pd.isna(rate) else round(rate) for rate in curve],
+            )
+            for row, curve in zip(result.workouts.to_dict("records"), result.curves, strict=True)
+        ],
+        usual=[UsualWorkoutOut(**vars(usual)) for usual in result.usual],
+        lead=LEAD,
+        trail=TRAIL,
+        compared_from=MIN_MINUTES,
     )
 
 
