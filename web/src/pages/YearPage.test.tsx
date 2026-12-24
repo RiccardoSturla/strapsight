@@ -1,14 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReport } from "../fixture";
 import type { Report } from "../types";
 import { complete, move } from "./order";
 import { YearPage } from "./YearPage";
 
 const free = { free_weekdays: [5, 6], holidays: [] };
+const onNight = vi.fn();
 const show = (change?: Partial<Report>) =>
-  render(<YearPage report={makeReport(change)} free={free} />);
+  render(<YearPage report={makeReport(change)} free={free} onNight={onNight} />);
 const chapters = () =>
   screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
 
@@ -36,6 +37,15 @@ it("reads the wheel with the arrow keys and by position", async () => {
   expect(wheel.getAttribute("aria-valuetext")).toContain("Thu 11 Sept");
   fireEvent.pointerMove(wheel, { clientX: 200, clientY: 210 });
   expect(wheel.getAttribute("aria-valuetext")).toContain("Average night");
+});
+
+it("opens the night that was selected on the wheel, also after the wheel loses it", async () => {
+  show();
+  expect(screen.queryByRole("button", { name: /^Open the night/ })).toBeNull();
+  screen.getByRole("slider").focus();
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  await userEvent.click(screen.getByRole("button", { name: "Open the night before Tue 2 Sept" }));
+  expect(onNight).toHaveBeenCalledWith("2025-09-02");
 });
 
 it("says each result in plain words, with its range and source", () => {

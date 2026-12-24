@@ -2,6 +2,8 @@
 export const DAY = 86_400_000;
 export const toTime = (date: string) => Date.parse(`${date}T00:00Z`);
 
+export const isoDate = (time: number) => new Date(time).toISOString().slice(0, 10);
+
 const two = (value: number) => String(value).padStart(2, "0");
 
 /** Hours since midnight as a clock time. Negative hours belong to the evening before. */

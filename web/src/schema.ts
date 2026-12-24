@@ -211,6 +211,19 @@ export interface components {
             end: string;
             /** Away */
             away: boolean;
+            /** Heart Rate */
+            heart_rate: number | null;
+            /** Lowest */
+            lowest: number | null;
+            /** Lowest Hour */
+            lowest_hour: number | null;
+            /** Curve */
+            curve: (number | null)[];
+            /** Stages */
+            stages: [
+                "LIGHT" | "DEEP" | "REM" | "WAKE" | "",
+                number
+            ][];
         };
         /**
          * NotCalculableOut
@@ -310,6 +323,16 @@ export interface components {
             unworn_episodes: number;
         };
         /**
+         * RangeOut
+         * @description The usual range at one time of the night, in beats per minute.
+         */
+        RangeOut: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
+        /**
          * RecapOut
          * @description What the strap counted, and the nights that stand out by date of waking up.
          */
@@ -365,6 +388,10 @@ export interface components {
             nights: components["schemas"]["NightOut"][];
             /** Average Night */
             average_night: number;
+            /** Curve Minutes */
+            curve_minutes: number;
+            /** Usual Heart Rate */
+            usual_heart_rate: components["schemas"]["UsualHeartRateOut"] | components["schemas"]["NotCalculableOut"];
             /** Regularity */
             regularity: components["schemas"]["RegularityOut"] | components["schemas"]["NotCalculableOut"];
             /** Social Jet Lag */
@@ -468,6 +495,27 @@ export interface components {
             date: string;
             /** Value */
             value: number | null;
+        };
+        /**
+         * UsualHeartRateOut
+         * @description Where heart rate asleep falls in 8 of 10 nights at home.
+         */
+        UsualHeartRateOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Low */
+            low: number;
+            /** Middle */
+            middle: number;
+            /** High */
+            high: number;
+            /** Nights */
+            nights: number;
+            /** Curve */
+            curve: components["schemas"]["RangeOut"][];
         };
         /**
          * ZoneOut

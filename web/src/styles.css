@@ -531,7 +531,7 @@ th {
   font-weight: 740;
   font-stretch: 104%;
 }
-.wheel + .legend {
+.wheel ~ .legend {
   justify-content: center;
 }
 .ring {
@@ -573,7 +573,7 @@ th {
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.8rem;
 }
 .tiles .card {
@@ -665,6 +665,104 @@ th {
 }
 .bird {
   max-width: 22rem;
+}
+
+/* Night */
+.picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 30rem;
+}
+.picker button {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wash);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.picker button:disabled {
+  opacity: 0.35;
+}
+/* The whole name of the day opens the calendar of the browser */
+.picker label {
+  position: relative;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 640;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.3em;
+}
+.picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.picker label:has(:focus-visible) {
+  outline: 3px solid var(--work);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  max-width: 34rem;
+}
+.facts dt {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.facts dd {
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.usual {
+  fill: var(--work);
+  opacity: 0.24;
+}
+.heart {
+  fill: var(--work);
+}
+.heart.away {
+  fill: none;
+  stroke: var(--soft);
+}
+.chosen {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.stage {
+  fill: var(--work);
+}
+.stage.WAKE {
+  fill: var(--ink);
+}
+.stage.REM {
+  fill: #b9bdf7;
+}
+.stage.DEEP {
+  fill: #5a62d8;
+}
+.open {
+  display: grid;
+  place-items: center;
+  min-height: 3.4rem;
 }
 
 /* Body */
