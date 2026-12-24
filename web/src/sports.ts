@@ -4,8 +4,9 @@
  * From 50 on they are the ones of the Zepp documentation:
  * https://docs.zepp.com/docs/guides/workout-extension/quick-start/
  * The smaller ones differ from it. They come from two programs that read the same data,
- * zepp-fit-extractor and Mi-Fit-and-Zepp-workout-exporter. 223 is in no list: the owner of one
- * export recognised the activities that were recorded without starting them.
+ * zepp-fit-extractor and Mi-Fit-and-Zepp-workout-exporter. Two names come only from the
+ * owner of one export: 16, which one of the programs calls "other", and 223, which is in no list
+ * and marks the activities recorded without starting them.
  */
 const SPORTS: Record<number, string> = {
   1: "Running",
@@ -14,6 +15,7 @@ const SPORTS: Record<number, string> = {
   9: "Cycling",
   10: "Indoor cycling",
   14: "Pool swimming",
+  16: "Bodyweight exercises",
   23: "Rowing machine",
   50: "Core training",
   51: "Mixed aerobic",

@@ -17,7 +17,7 @@ it("starts from the last workout and compares each with its own type", async () 
   expect(text()).toContain("shorter than 10 minutes are not compared");
 
   await back();
-  expect(text()).toContain("All your workouts: type 16");
+  expect(text()).toContain("All your workouts: type 4");
   expect(text()).toContain("needs 10 workouts of the same type with heart rate, and there are 1");
 
   await back();
