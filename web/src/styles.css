@@ -496,10 +496,12 @@ th {
   gap: 1rem;
   padding-block: 1.2rem 2rem;
 }
-.year > .plain {
-  justify-self: center;
-  min-height: 44px;
+.year > .actions {
+  justify-content: center;
   margin-top: 1rem;
+}
+.year > .actions .plain {
+  min-height: 44px;
 }
 .opening h1 {
   margin-bottom: 0.4rem;
@@ -980,6 +982,7 @@ form input:not([type="checkbox"]) {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.8rem;
 }
 .hint {

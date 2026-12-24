@@ -51,13 +51,15 @@ export function YearPage({ report, free, onNight }: Props) {
   const { regularity, social_jet_lag: jetLag, sleep_debt: debt, rhythm } = report;
   const target = chosen ?? (debt.status === "ok" ? debt.target : 8);
 
+  const restore = order.join() === ALL.join() ? undefined : () => setOrder(ALL);
+
   if (arranging)
     return (
       <Arrange
         order={order}
         names={PARTS}
         onChange={setOrder}
-        onReset={() => setOrder(ALL)}
+        onReset={restore}
         onDone={() => {
           setArranging(false);
           window.scrollTo(0, 0);
@@ -246,9 +248,16 @@ export function YearPage({ report, free, onNight }: Props) {
           <Fragment key={part}>{parts[part]}</Fragment>
         ))}
       </div>
-      <button type="button" className="plain" onClick={() => setArranging(true)}>
-        Arrange this page
-      </button>
+      <div className="actions">
+        <button type="button" className="plain" onClick={() => setArranging(true)}>
+          Arrange this page
+        </button>
+        {restore && (
+          <button type="button" className="plain" onClick={restore}>
+            Restore the original order
+          </button>
+        )}
+      </div>
     </div>
   );
 }
