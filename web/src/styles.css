@@ -804,6 +804,25 @@ th {
   min-height: 3.4rem;
 }
 
+/* Workouts */
+.types {
+  max-width: 24rem;
+  border-collapse: collapse;
+  text-align: right;
+}
+.types th,
+.types td {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.types th:first-child {
+  text-align: left;
+}
+.types thead th {
+  color: var(--soft);
+  font-weight: 400;
+}
+
 /* Body */
 .big {
   font-size: clamp(4.6rem, 3.6rem + 5vw, 7rem);

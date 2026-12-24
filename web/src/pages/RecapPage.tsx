@@ -94,6 +94,15 @@ function makeCards(report: Report): Card[] {
       after: journey(recap.steps),
       picture: <Path />,
     });
+  if (recap.workouts > 0)
+    cards.push({
+      key: "workouts",
+      color: "#3d5a16",
+      before: "You trained for",
+      value: duration(recap.workout_hours),
+      after: `${recap.workouts} ${recap.workouts === 1 ? "workout" : "workouts"}. The longest lasted ${duration(recap.longest_workout)}.`,
+      picture: <Weight />,
+    });
   const longest = findNight(report, recap.longest_night);
   if (longest)
     cards.push({
@@ -198,6 +207,16 @@ const Bed = () => (
     <rect x={30} y={52} width={70} height={34} rx={14} fill="#fff" />
     <path d="M104 66H246Q260 66 260 82V104H92Q92 72 104 66Z" fill="#c4c7ff" />
     <path className="stroke legs" d="M24 116V134M256 116V134" />
+  </Poster>
+);
+
+const Weight = () => (
+  <Poster>
+    <path className="stroke" d="M70 78H210" />
+    <rect x={44} y={34} width={22} height={88} rx={9} fill="#cfe59a" />
+    <rect x={72} y={48} width={16} height={60} rx={7} fill="#fff" />
+    <rect x={192} y={48} width={16} height={60} rx={7} fill="#fff" />
+    <rect x={214} y={34} width={22} height={88} rx={9} fill="#cfe59a" />
   </Poster>
 );
 

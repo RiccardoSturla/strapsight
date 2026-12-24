@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { DotChart } from "../charts/DotChart";
 import { linePath, nearest, Plot, range } from "../charts/Plot";
+import { TrainingCalendar } from "../charts/TrainingCalendar";
 import { clock, duration, toTime } from "../format";
-import type { NotCalculable, UsualWorkout, Workout, WorkoutLog } from "../types";
+import type { Report, UsualWorkout, Workout, WorkoutLog } from "../types";
 import { Facts, Missing } from "./Explain";
 import { Fact } from "./Fact";
 import { Picker } from "./Picker";
 
-export function WorkoutsPage({ log }: { log: WorkoutLog | NotCalculable }) {
+export function WorkoutsPage({ report }: { report: Report }) {
+  const log = report.workouts;
   if (log.status !== "ok")
     return (
       <div className="wrap waiting">
@@ -15,12 +17,13 @@ export function WorkoutsPage({ log }: { log: WorkoutLog | NotCalculable }) {
         <Missing reason={log.reason} />
       </div>
     );
-  return <Log log={log} />;
+  const { days } = report.quality;
+  return <Log log={log} period={[toTime(days[0]?.date ?? ""), toTime(days.at(-1)?.date ?? "")]} />;
 }
 
 const dateOf = (workout: Workout) => workout.start.slice(0, 10);
 
-function Log({ log }: { log: WorkoutLog }) {
+function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
   const { workouts, usual } = log;
   const [index, setIndex] = useState(workouts.length - 1);
   const workout = workouts[index];
@@ -91,6 +94,37 @@ function Log({ log }: { log: WorkoutLog }) {
             <p>Workouts shorter than {log.compared_from} minutes are not compared.</p>
           )}
         </section>
+        <section className="card chapter wide">
+          <h2>When you train</h2>
+          <p>{habit(log)}</p>
+          <TrainingCalendar
+            workouts={workouts.map((other) => ({
+              time: toTime(dateOf(other)),
+              minutes: other.minutes,
+            }))}
+            period={period}
+          />
+          <p className="soft">Bigger dots are longer workouts.</p>
+          <table className="types">
+            <thead>
+              <tr>
+                <th scope="col">Type</th>
+                <th scope="col">Workouts</th>
+                <th scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {log.types.map((type) => (
+                <tr key={type.type}>
+                  <th scope="row">{type.type}</th>
+                  <td>{type.workouts}</td>
+                  <td>{duration(type.hours)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="soft">The export gives each sport a number, without its name.</p>
+        </section>
       </div>
       <details className="prose">
         <summary>Workouts: method and limits</summary>
@@ -102,6 +136,13 @@ function Log({ log }: { log: WorkoutLog }) {
       </details>
     </div>
   );
+}
+
+function habit({ habit: result }: WorkoutLog): string {
+  if (result.status !== "ok") return "A longer recording is needed to count the weeks.";
+  const { weeks, weeks_with: active, usual, longest_run: run } = result;
+  const usually = `${usual} ${usual === 1 ? "workout" : "workouts"} in a usual week`;
+  return `At least one workout in ${active} of ${weeks} weeks, and ${usually}. Your longest run is ${run} ${run === 1 ? "week" : "weeks in a row"}.`;
 }
 
 const bpm = (rate: number | null) => (rate === null ? "None" : `${rate.toFixed(0)} bpm`);

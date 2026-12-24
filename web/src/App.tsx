@@ -207,7 +207,7 @@ export function App({ backend }: { backend: Backend }) {
               />
             )}
             {page === "night" && <NightPage report={view.report} date={night} onDate={setNight} />}
-            {page === "workouts" && <WorkoutsPage log={view.report.workouts} />}
+            {page === "workouts" && <WorkoutsPage report={view.report} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
             {page === "body" && <BodyPage report={view.report} onAge={() => setEditing(true)} />}
