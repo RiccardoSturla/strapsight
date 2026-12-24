@@ -19,6 +19,7 @@ It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 | Chronotype | Are you an early or a late bird, compared with 53,689 people? | Midpoint of sleep on free days, Fischer et al. 2017 |
 | Body age | How many years do your resting heart rate, steps and regularity add or take away? | Experimental: published hazard ratios turned into years, Spiegelhalter 2016 |
 | Sleep debt | How far are the last 14 days from your target? | A simple sum, not a validated measure |
+| Heart rate asleep | Was last night like your other nights? | Percentiles of your own nights |
 | Heart rate rhythm | What is the level, size and timing of your average day? | Cosinor, Cornelissen 2014 |
 
 ![Social jet lag in the demo: circles before workdays and diamonds before free days, with the two averages](docs/images/social-jet-lag.png)
@@ -45,7 +46,7 @@ Your export is processed in memory on your computer and nothing is kept. Only yo
 
 Open **https://riccardosturla.github.io/strapsight/**. This version runs entirely inside the browser, with no server: Python itself works in the page, and your export never leaves the phone.
 
-On Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. It has been tried in Chrome on a computer, also at the size of a phone, but not yet on a real phone.
+On Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. It has been installed and used on one Android phone; Safari has not been tried.
 
 ## Limits
 - Only one real export has been examined. Other exports may have defects that are not known yet.

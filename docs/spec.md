@@ -10,7 +10,7 @@ Strapsight reads a Zepp export from an Amazfit Helio Strap and reports sleep and
 
 **Not planned:** a database or user accounts. The app is a small tool that each person runs on their own export, so there is nothing to store.
 
-**Not in the first version:** uploads to a hosted server, other devices, sleep stage analysis, forecasts, medical advice.
+**Not in the first version:** uploads to a hosted server, other devices, a check of the sleep stages, forecasts, medical advice.
 
 ## 2. Reading the export
 
@@ -192,22 +192,33 @@ Between two groups the logarithm of the hazard is interpolated. Beyond the outer
 - **Not used:** a fitness age from estimated oxygen uptake. The error of the estimate, 1.45 MET, is worth about 15 years at the rate at which fitness declines with age.
 - **Source of the method:** Spiegelhalter 2016 [9].
 
-### 3.7 Recap
+### 3.7 Heart rate asleep
+Each night next to the usual range of the same person. There is no score and no comparison with others.
+
+- **Value of a night:** mean heart rate of the minutes asleep. It is missing if less than half of the night has heart rate.
+- **Usual range:** from the 10th to the 90th percentile of the nights at home, so 8 nights in 10 are inside it†. The same range is computed for every 10 minutes since falling asleep, as long as 14 nights last that long.
+- **Lowest point:** the lowest mean of 10 minutes.
+- **Stages:** copied from the export. They are estimates of the strap, and Strapsight does not check them.
+- **Minimum data†:** 14 nights at home with heart rate.
+- **Limits:** the range describes the whole recording, so a slow change over the year makes it wider. It does not say why a night is different.
+
+### 3.8 Recap
 Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
-### 3.8 Not calculable
+### 3.9 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
 
 ## 4. Screens
 
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
-2. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
-3. **Heart rate.** Daily rhythm with and without workouts.
-4. **Body.** The body age, its parts and the daily rhythm of the heart.
-5. **Recap.** Counts and records of the recording, one poster each.
-6. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
-7. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
-8. **Methods.** Formulas, sources, limits, and the path the data take.
+2. **Night.** One night at a time: heart rate over the usual range, stages, and every night on one chart. A night can be chosen on the wheel, on that chart, by date or one by one.
+3. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
+4. **Heart rate.** Daily rhythm with and without workouts.
+5. **Body.** The body age, its parts and the daily rhythm of the heart.
+6. **Recap.** Counts and records of the recording, one poster each.
+7. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
+8. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+9. **Methods.** Formulas, sources, limits, and the path the data take.
 
 A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
 
