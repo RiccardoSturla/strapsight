@@ -50,6 +50,14 @@ def test_nights_are_in_the_local_time_of_the_place(timeline: Timeline) -> None:
     assert hours_after_midnight.between(4, 12).all()
 
 
+def test_average_night_is_the_mean_length_of_all_nights(timeline: Timeline) -> None:
+    report = report_of(timeline)
+    minutes = (timeline.nights["end"] - timeline.nights["start"]).dt.total_seconds() / 60
+
+    assert report.average_night == pytest.approx(minutes.sum() / len(minutes) / 60)
+    assert 7 < report.average_night < 8
+
+
 def test_preferences_reach_the_metrics(timeline: Timeline) -> None:
     preferences = Preferences(FreeDays(frozenset({0, 1, 2})), sleep_target=6.5)
     report = report_of(timeline, preferences)

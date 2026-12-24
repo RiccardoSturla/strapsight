@@ -157,19 +157,22 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 ## 4. Screens
 
-1. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night. The demo starts here.
-2. **Heart rate.** Daily rhythm with and without workouts.
-3. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
-4. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
-5. **Methods.** Formulas, sources, limits, and the path the data take.
+1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
+2. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
+3. **Heart rate.** Daily rhythm with and without workouts.
+4. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
+5. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+6. **Methods.** Formulas, sources, limits, and the path the data take.
 
 A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
 
 A settings panel holds home time zone, free days, sleep target and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 
-The chart of the nights is one picture with three readings: every night for regularity, the middle of each night for social jet lag, the last 14 days for sleep debt.
+The words follow the range of the result: the title says that free days move the night only if the whole interval is on one side of zero. No value is called good or bad.
 
-Color is never the only sign. Free days also have their own row next to the chart and a different shape. The small charts have a table, and the chart of the nights can be read with the arrow keys. On a touch screen, a tap on any chart shows the values of that point. The colors were checked for the common kinds of color blindness on light and dark backgrounds.
+On the Sleep page, the chart of the nights is one picture with three readings: every night for regularity, the middle of each night for social jet lag, the last 14 days for sleep debt.
+
+Color is never the only sign. Free days also have their own row next to the chart and a different shape. The small charts have a table, and the chart of the nights can be read with the arrow keys. On a touch screen, a tap on any chart shows the values of that point. The colors were checked for the common kinds of color blindness on the dark background, the only one.
 
 ## 5. Architecture
 

@@ -29,13 +29,14 @@ export function between(low: number, high: number, positive: string, negative: s
   return `Between ${signed(low, positive, negative)} and ${signed(high, positive, negative)}`;
 }
 
-type DateStyle = "short" | "long" | "month" | "dayMonth" | "weekday";
+type DateStyle = "short" | "long" | "month" | "dayMonth" | "weekday" | "weekdayShort";
 const STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { day: "numeric", month: "short", year: "numeric" },
   long: { day: "numeric", month: "long", year: "numeric" },
   month: { month: "short" },
   dayMonth: { day: "numeric", month: "short" },
   weekday: { weekday: "long", day: "numeric", month: "long" },
+  weekdayShort: { weekday: "short", day: "numeric", month: "short" },
 };
 
 export const formatDate = (time: number, style: DateStyle = "short") =>

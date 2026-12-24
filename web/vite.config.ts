@@ -2,11 +2,6 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-const themeColor = (scheme: string, content: string) => ({
-  tag: "meta",
-  attrs: { name: "theme-color", media: `(prefers-color-scheme: ${scheme})`, content },
-});
-
 /** What the page of the browser version needs, besides the app itself. */
 const browserPage: Plugin = {
   name: "browser-page",
@@ -25,8 +20,6 @@ const browserPage: Plugin = {
     { tag: "meta", attrs: { name: "referrer", content: "no-referrer" }, injectTo: "head-prepend" },
     { tag: "link", attrs: { rel: "manifest", href: "./manifest.webmanifest" } },
     { tag: "link", attrs: { rel: "apple-touch-icon", href: "./icons/icon-192.png" } },
-    themeColor("light", "#eef0f8"),
-    themeColor("dark", "#1b1e3a"),
   ],
 };
 

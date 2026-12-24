@@ -33,7 +33,7 @@ For the version inside the browser, `web/browser/check.mjs` uses the real page i
 - neither the page nor Python can contact another site;
 - it also works with the website switched off.
 
-The copy that the browser keeps for offline use holds only the files of the app.
+The copy that the browser keeps for offline use holds only the files of the app. The browser also remembers the order of the parts of the Year page, which says nothing about your data.
 
 The tests are in `tests/test_api.py` and `tests/test_export.py`, the container checks in `.github/workflows/ci.yaml`.
 
