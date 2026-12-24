@@ -12,6 +12,7 @@ from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chr
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
 from strapsight.metrics.regularity import SleepRegularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt
+from strapsight.metrics.sleeping_heart_rate import BIN_MINUTES, NightDetails, UsualHeartRate
 from strapsight.metrics.social_jet_lag import SATURDAY, SUNDAY, FreeDays, SocialJetLag
 from strapsight.quality import QualityReport
 from strapsight.report import Preferences, Report
@@ -238,6 +239,9 @@ class QualityOut(BaseModel):
     unworn_episodes: int
 
 
+Stage = Literal["LIGHT", "DEEP", "REM", "WAKE", ""]
+
+
 class NightOut(BaseModel):
     """A night in local time, by date of waking up."""
 
@@ -245,6 +249,32 @@ class NightOut(BaseModel):
     start: datetime
     end: datetime
     away: bool
+    heart_rate: float | None
+    """Mean while asleep."""
+    lowest: float | None
+    """The lowest mean of one bin of the curve, and its time in hours since falling asleep."""
+    lowest_hour: float | None
+    curve: list[float | None]
+    stages: list[tuple[Stage, int]]
+    """In order, each with its minutes."""
+
+
+class RangeOut(BaseModel):
+    """The usual range at one time of the night, in beats per minute."""
+
+    low: float
+    high: float
+
+
+class UsualHeartRateOut(BaseModel):
+    """Where heart rate asleep falls in 8 of 10 nights at home."""
+
+    status: Literal["ok"] = "ok"
+    low: float
+    middle: float
+    high: float
+    nights: int
+    curve: list[RangeOut]
 
 
 class PartOut(BaseModel):
@@ -288,6 +318,9 @@ class ReportOut(BaseModel):
     quality: QualityOut
     nights: list[NightOut]
     average_night: float
+    curve_minutes: int
+    """Minutes in each step of the curves of the nights."""
+    usual_heart_rate: Annotated[UsualHeartRateOut | NotCalculableOut, Field(discriminator="status")]
     regularity: Annotated[RegularityOut | NotCalculableOut, Field(discriminator="status")]
     social_jet_lag: Annotated[SocialJetLagOut | NotCalculableOut, Field(discriminator="status")]
     chronotype: Annotated[ChronotypeOut | NotCalculableOut, Field(discriminator="status")]
@@ -307,8 +340,10 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         return NotCalculableOut(reason=report.reason)
     return ReportOut(
         quality=_quality(report.quality),
-        nights=[NightOut(**row) for row in _rows(report.nights, "date")],
+        nights=_nights(report.nights, report.details),
         average_night=report.average_night,
+        curve_minutes=BIN_MINUTES,
+        usual_heart_rate=_usual_heart_rate(report.details.usual),
         regularity=_regularity(report.regularity),
         social_jet_lag=_social_jet_lag(report.social_jet_lag),
         chronotype=_chronotype(report.chronotype),
@@ -317,6 +352,32 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         rhythm_with_workouts=_rhythm(report.rhythm_with_workouts),
         body_age=_body_age(report.body_age),
         recap=RecapOut(**vars(report.recap)),
+    )
+
+
+def _nights(nights: pd.DataFrame, details: NightDetails) -> list[NightOut]:
+    """Join the nights with their details. One decimal is enough to draw, and saves space."""
+    rows = _rows(nights.join(details.summary), "date")
+    curves = details.curves.round(1).to_numpy()
+    found = []
+    for row, curve, stages in zip(rows, curves, details.stages, strict=True):
+        length = -(-sum(minutes for _, minutes in stages) // BIN_MINUTES)
+        rates = [None if pd.isna(rate) else float(rate) for rate in curve[:length]]
+        found.append(NightOut.model_validate({**row, "curve": rates, "stages": stages}))
+    return found
+
+
+def _usual_heart_rate(
+    result: UsualHeartRate | NotCalculable,
+) -> UsualHeartRateOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return UsualHeartRateOut(
+        low=result.low,
+        middle=result.middle,
+        high=result.high,
+        nights=result.nights,
+        curve=[RangeOut(low=low, high=high) for low, high in result.curve.round(1).to_numpy()],
     )
 
 

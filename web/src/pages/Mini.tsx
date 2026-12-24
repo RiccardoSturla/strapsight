@@ -29,6 +29,41 @@ export function MiniLine({ values }: { values: (number | null)[] }) {
   );
 }
 
+/** The last nights over the usual range. */
+export function MiniRange(props: {
+  values: (number | null)[];
+  usual: { low: number; high: number };
+}) {
+  const { values, usual } = props;
+  const known = values.filter((value) => value !== null);
+  const low = Math.min(usual.low, ...known);
+  const high = Math.max(usual.high, ...known);
+  const x = (index: number) => 5 + (index / Math.max(1, values.length - 1)) * (WIDTH - 10);
+  const y = (value: number) => HEIGHT - 5 - ((value - low) / (high - low || 1)) * (HEIGHT - 10);
+  return (
+    <Picture>
+      <rect
+        className="usual"
+        width={WIDTH}
+        y={y(usual.high)}
+        height={y(usual.low) - y(usual.high)}
+        rx={3}
+      />
+      {values.map((value, index) =>
+        value === null ? null : (
+          <circle
+            key={index}
+            className={index === values.length - 1 ? "total" : "work"}
+            cx={x(index)}
+            cy={y(value)}
+            r={index === values.length - 1 ? 4.5 : 2}
+          />
+        ),
+      )}
+    </Picture>
+  );
+}
+
 export function MiniAge({ difference }: { difference: Interval }) {
   const { value, low, high } = difference;
   const reach = Math.max(3, -low, high);

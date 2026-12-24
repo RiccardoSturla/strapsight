@@ -24,6 +24,13 @@ const METHODS: Method[] = [
     sources: [2, 3],
   },
   {
+    name: "Heart rate asleep",
+    formula: "usual range = 10th to 90th percentile of your nights",
+    text: "The mean heart rate of every night while asleep, compared only with your own nights at home. The band on the Night page is the same range for each 10 minutes since falling asleep. The lowest point is the lowest mean of 10 minutes. The stages come from the strap as they are.",
+    needs: "14 nights with heart rate for at least half of the night.",
+    sources: [],
+  },
+  {
     name: "Body age, experimental",
     formula: "body age = your age + 10 × Σ ln(hazard ratio)",
     text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (typical value 6,800 a day) and sleep regularity (typical value 81). The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",

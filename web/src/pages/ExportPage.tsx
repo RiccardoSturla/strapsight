@@ -102,7 +102,7 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
         </p>
         {!open && (
           <p>
-            <a href="#sleep">Look at the demo first</a>
+            <a href="#year">Look at the demo first</a>
           </p>
         )}
       </div>

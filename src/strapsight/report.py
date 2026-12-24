@@ -11,6 +11,7 @@ from strapsight.metrics.chronotype import Chronotype, chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
 from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt, sleep_debt
+from strapsight.metrics.sleeping_heart_rate import NightDetails, night_details
 from strapsight.metrics.social_jet_lag import FreeDays, SocialJetLag, social_jet_lag
 from strapsight.quality import QualityReport, assess_quality
 from strapsight.recap import Recap, make_recap
@@ -39,6 +40,8 @@ class Report:
     quality: QualityReport
     nights: pd.DataFrame
     """One row per night, by date of waking up: `start` and `end` in local time, and `away`."""
+    details: NightDetails
+    """The same nights from the inside."""
     average_night: float
     """Mean hours from falling asleep to waking up, trips included."""
     regularity: SleepRegularity | NotCalculable
@@ -83,6 +86,7 @@ def make_report(
     return Report(
         quality=assess_quality(timeline),
         nights=nights,
+        details=night_details(timeline),
         average_night=(nights["end"] - nights["start"]).mean() / pd.Timedelta(hours=1),
         regularity=regularity,
         social_jet_lag=social_jet_lag(timeline, chosen.free_days),

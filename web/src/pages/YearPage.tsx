@@ -1,15 +1,15 @@
 import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { BirdScale } from "../charts/BirdScale";
-import { type FreeDays, toCalendar } from "../charts/nights";
+import { type FreeDays, type Night, toCalendar } from "../charts/nights";
 import { WeekendChart } from "../charts/WeekendChart";
 import { Wheel } from "../charts/Wheel";
-import { between, clock, duration, years } from "../format";
+import { between, clock, duration, formatDate, isoDate, years } from "../format";
 import type { NotCalculable, Report, SleepDebt, SocialJetLag } from "../types";
 import { Arrange } from "./Arrange";
 import { BIRDS, Bird } from "./Bird";
 import { Chapter, HeartChapter } from "./Chapter";
 import { ChronotypeFacts, DebtFacts, JetLagFacts, RegularityFacts } from "./MetricFacts";
-import { MiniAge, MiniBars, MiniLine } from "./Mini";
+import { MiniAge, MiniBars, MiniLine, MiniRange } from "./Mini";
 import { useOrder } from "./order";
 import { DebtChart, RegularityChart } from "./SleepCharts";
 import { debtFor, TargetChoice } from "./SleepPage";
@@ -27,7 +27,15 @@ const PARTS = {
 type Part = keyof typeof PARTS;
 const ALL = Object.keys(PARTS) as Part[];
 
-export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
+interface Props {
+  report: Report;
+  free: FreeDays;
+  /** Open one night, by date of waking up. */
+  onNight: (date: string) => void;
+}
+
+export function YearPage({ report, free, onNight }: Props) {
+  const [picked, setPicked] = useState<Night | null>(null);
   const [order, setOrder] = useOrder(ALL);
   const [arranging, setArranging] = useState(false);
   const [chosen, setTarget] = useState<number | null>(null);
@@ -52,7 +60,16 @@ export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
   const parts: Record<Part, ReactNode> = {
     wheel: (
       <section className="wide">
-        <Wheel calendar={calendar} average={report.average_night} />
+        <Wheel calendar={calendar} average={report.average_night} onSelect={setPicked} />
+        <p className="open">
+          {picked === null ? (
+            <span className="soft">Select a ray to open its night</span>
+          ) : (
+            <button type="button" className="plain" onClick={() => onNight(isoDate(picked.time))}>
+              Open the night before {formatDate(picked.time, "weekdayShort")}
+            </button>
+          )}
+        </p>
         <ul className="legend">
           <li className="work">Before a workday</li>
           <li className="free ended">Before a free day</li>
@@ -72,6 +89,21 @@ export function YearPage({ report, free }: { report: Report; free: FreeDays }) {
               : "compared with your age",
             picture: <MiniAge difference={result.difference} />,
           })}
+        </Tile>
+        <Tile name="Heart asleep" part="night" result={report.usual_heart_rate}>
+          {(usual) => {
+            const last = report.nights.at(-1)?.heart_rate ?? null;
+            return {
+              value: last === null ? "No record" : `${last.toFixed(0)} bpm`,
+              note: `last night, usually ${usual.low.toFixed(0)} to ${usual.high.toFixed(0)}`,
+              picture: (
+                <MiniRange
+                  values={report.nights.slice(-30).map((night) => night.heart_rate)}
+                  usual={usual}
+                />
+              ),
+            };
+          }}
         </Tile>
         <Tile name="Sleep regularity" part="regularity" result={regularity}>
           {(result) => ({
@@ -230,7 +262,7 @@ interface TileText {
 function Tile<T extends { status: "ok" }>(props: {
   name: string;
   /** A chapter of this page, or another page. */
-  part: Part | "body";
+  part: Part | "night" | "body";
   result: T | NotCalculable;
   children: (result: T) => TileText;
 }) {

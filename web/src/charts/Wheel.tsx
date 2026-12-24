@@ -37,9 +37,19 @@ function geometry({ nights, days }: Calendar): Geometry {
   };
 }
 
+interface Props {
+  calendar: Calendar;
+  average: number;
+  /** Called with every night that is selected, and not when the selection ends. */
+  onSelect: (night: Night) => void;
+}
+
 /** Every night as a ray: from falling asleep, near the center, to waking up. */
-export function Wheel({ calendar, average }: { calendar: Calendar; average: number }) {
+export function Wheel({ calendar, average, onSelect }: Props) {
   const [current, setCurrent] = useState<Night | null>(null);
+  useEffect(() => {
+    if (current) onSelect(current);
+  }, [current, onSelect]);
   const clear = useCallback(() => setCurrent(null), []);
   useEffect(clear, [clear, calendar]);
   const { nights, days } = calendar;

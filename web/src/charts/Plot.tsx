@@ -20,6 +20,8 @@ interface Props {
   children: (x: Scale, y: Scale, edges: Range) => ReactNode;
   /** What to say about the point nearest to the pointer. */
   describe: (x: number) => { x: number; text: ReactNode } | null;
+  /** Called when a point is pressed, if the chart leads somewhere. */
+  onSelect?: (x: number) => void;
 }
 
 /** Axes, grid and tooltip shared by the small charts. */
@@ -36,19 +38,23 @@ export function Plot(props: Props) {
     bottom - ((value - props.y[0]) / (props.y[1] - props.y[0])) * (bottom - MARGIN.top);
   const found = pointer === null ? null : props.describe(pointer);
 
+  const at = (event: { clientX: number; currentTarget: SVGSVGElement }) => {
+    const from = event.clientX - event.currentTarget.getBoundingClientRect().left;
+    const share = (from - edges[0]) / (edges[1] - edges[0]);
+    return props.x[0] + share * (props.x[1] - props.x[0]);
+  };
+
   return (
     <div className="plot" ref={ref}>
       {width > 0 && (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: every page has another way to choose
         <svg
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={props.label}
-          {...followPointer<SVGSVGElement>((event) => {
-            const from = event.clientX - event.currentTarget.getBoundingClientRect().left;
-            const share = (from - edges[0]) / (edges[1] - edges[0]);
-            setPointer(props.x[0] + share * (props.x[1] - props.x[0]));
-          }, clear)}
+          {...followPointer<SVGSVGElement>((event) => setPointer(at(event)), clear)}
+          onClick={props.onSelect && ((event) => props.onSelect?.(at(event)))}
         >
           <rect width={width} height={height} fill="transparent" />
           {props.yTicks.map((tick) => (

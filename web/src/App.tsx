@@ -4,6 +4,7 @@ import { BodyPage } from "./pages/BodyPage";
 import { type Export, ExportPage } from "./pages/ExportPage";
 import { HeartPage } from "./pages/HeartPage";
 import { MethodsPage } from "./pages/MethodsPage";
+import { NightPage } from "./pages/NightPage";
 import { QualityPage } from "./pages/QualityPage";
 import { RecapPage } from "./pages/RecapPage";
 import { SleepPage } from "./pages/SleepPage";
@@ -12,8 +13,8 @@ import { SettingsDialog } from "./SettingsDialog";
 import type { Config, NotCalculable, Report, Settings } from "./types";
 
 /** On a phone the main pages are at the bottom of the screen, within reach of the thumb. */
-const MAIN = { year: "Year", sleep: "Sleep", body: "Body", recap: "Recap" };
-const OTHER = { heart: "Heart rate", quality: "Data quality", methods: "Methods" };
+const MAIN = { year: "Year", night: "Night", body: "Body", recap: "Recap" };
+const OTHER = { sleep: "Sleep", heart: "Heart rate", quality: "Data quality", methods: "Methods" };
 const PAGES = { ...MAIN, export: "Your export", ...OTHER };
 type Page = keyof typeof PAGES;
 
@@ -46,6 +47,7 @@ export function App({ backend }: { backend: Backend }) {
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(backend.inBrowser);
   const [editing, setEditing] = useState(false);
+  const [night, setNight] = useState<string | null>(null);
   const latest = useRef(0);
   // Every page has its own sky
   useEffect(() => {
@@ -98,6 +100,7 @@ export function App({ backend }: { backend: Backend }) {
 
   function forget() {
     latest.current++;
+    setNight(null);
     setView(null);
     goTo("export");
   }
@@ -157,7 +160,18 @@ export function App({ backend }: { backend: Backend }) {
         )}
         {view?.report.status === "ok" && (
           <>
-            {page === "year" && <YearPage report={view.report} free={settings} />}
+            {page === "year" && (
+              <YearPage
+                report={view.report}
+                free={settings}
+                onNight={(date) => {
+                  setNight(date);
+                  goTo("night");
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
+            {page === "night" && <NightPage report={view.report} date={night} onDate={setNight} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
             {page === "body" && <BodyPage report={view.report} onAge={() => setEditing(true)} />}
@@ -172,7 +186,9 @@ export function App({ backend }: { backend: Backend }) {
             settings={settings}
             open={source !== null}
             onOpen={async (chosen, file) => {
-              if (await load(chosen, file)) goTo("year");
+              if (!(await load(chosen, file))) return;
+              setNight(null);
+              goTo("year");
             }}
           />
         )}

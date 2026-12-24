@@ -11,7 +11,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from strapsight.ingest.dates import DateShift, find_date_shift, nights_with_sleep
-from strapsight.ingest.labels import find_episodes, parse_labels, parse_sleep_minutes
+from strapsight.ingest.labels import SLEEP_COLUMNS, find_episodes, parse_labels, parse_sleep_minutes
 from strapsight.result import NotCalculable
 
 MINUTE = pd.Timedelta(minutes=1)
@@ -36,6 +36,7 @@ class Timeline:
     """One row per UTC minute.
 
     - `state`: "asleep", "awake" or "unknown". Unknown never means awake.
+    - `stage`: "LIGHT", "DEEP", "REM" or "WAKE" as estimated by the strap, missing otherwise.
     - `heart_rate`: missing when nothing was recorded, or its exact time is not known.
     - `steps`: zero when nothing was recorded. Missing if its exact time is not known, or if the
       export has no steps at all.
@@ -290,9 +291,11 @@ def _combine(records: _Records, stays: list[_Stay]) -> pd.DataFrame:
         name="utc",
     )
     states = pd.CategoricalDtype(["asleep", "awake", "unknown"])
+    stages = pd.CategoricalDtype(list(SLEEP_COLUMNS))
     minutes = pd.DataFrame(
         {
             "state": pd.Series("unknown", index=index, dtype=states),
+            "stage": pd.Series(index=index, dtype=stages),
             "heart_rate": np.nan,
             "steps": np.nan,
             "utc_offset": np.nan,
@@ -301,11 +304,11 @@ def _combine(records: _Records, stays: list[_Stay]) -> pd.DataFrame:
     for stay in stays:
         inside = index[(index >= stay.start) & (index < stay.end)]
         minutes.loc[inside, "state"] = _read_states(inside, records, stay.offset)
-        rate = records.heart_rate.reindex(inside.tz_localize(None) + stay.offset)
-        minutes.loc[inside, "heart_rate"] = rate.to_numpy()
+        labels = inside.tz_localize(None) + stay.offset
+        minutes.loc[inside, "stage"] = records.stage.reindex(labels).to_numpy()
+        minutes.loc[inside, "heart_rate"] = records.heart_rate.reindex(labels).to_numpy()
         if not records.steps.empty:
-            steps = records.steps.reindex(inside.tz_localize(None) + stay.offset, fill_value=0.0)
-            minutes.loc[inside, "steps"] = steps.to_numpy()
+            minutes.loc[inside, "steps"] = records.steps.reindex(labels, fill_value=0.0).to_numpy()
         minutes.loc[inside, "utc_offset"] = stay.offset / MINUTE
     for before, after in pairwise(stays):
         between = index[(index >= before.end) & (index < after.start)]
