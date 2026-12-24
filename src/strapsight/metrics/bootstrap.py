@@ -29,7 +29,11 @@ def block_weights(days: int, seed: int = 0) -> NDArray[np.float64]:
 
 
 def percentile_interval(resampled: NDArray[np.float64]) -> tuple[float, float]:
-    """Return the interval that holds the central share `LEVEL` of the resampled values."""
+    """Return the interval that holds the central share `LEVEL` of the resampled values.
+
+    A resample can fall entirely on days without data, such as a long trip. It has no value and
+    is left out.
+    """
     tail = (1 - LEVEL) / 2
-    low, high = np.quantile(resampled, [tail, 1 - tail])
+    low, high = np.quantile(resampled[np.isfinite(resampled)], [tail, 1 - tail])
     return float(low), float(high)
