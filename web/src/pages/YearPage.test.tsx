@@ -51,6 +51,17 @@ it("says each result in plain words, with its range and source", () => {
   expect(text).toContain("1 day: strap charging or not worn");
 });
 
+it("gives the bird of the middle of the night on free days", () => {
+  show();
+  expect(screen.getByRole("button", { name: /Your bird/ }).textContent).toBe(
+    "Your birdNightjarLater than 3 in 4 people",
+  );
+  expect(screen.getByRole("img", { name: /^Yours is/ }).getAttribute("aria-label")).toBe(
+    "Yours is 04:30. Half of the people are between 02:24 and 04:15.",
+  );
+  expect(document.body.textContent).toContain("Between 04:24 and 04:36.");
+});
+
 it("changes the target in the tile and in the chapter", async () => {
   show();
   await userEvent.click(screen.getByRole("button", { name: "7 h" }));
@@ -97,7 +108,8 @@ describe("order of the page", () => {
     await userEvent.click(up);
     expect(document.activeElement).toBe(up);
     await userEvent.click(up);
-    expect(screen.getByRole("status").textContent).toBe("Your sleep balance is now 3 of 7.");
+    expect(screen.getByRole("status").textContent).toBe("Your sleep balance is now 4 of 8.");
+    await userEvent.click(up);
     await done();
     expect(chapters()[0]).toBe("Your sleep balance");
 

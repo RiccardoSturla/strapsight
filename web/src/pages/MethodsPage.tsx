@@ -24,6 +24,13 @@ const METHODS: Method[] = [
     sources: [2, 3],
   },
   {
+    name: "Chronotype",
+    formula: "MSF = mean middle of sleep on free days",
+    text: "It is compared with 53,689 people in the United States: a quarter of them are earlier than 02:24 and a quarter later than 04:15. The average is 03:26, and the study calls anything after 06:00 very late. The five birds are our names for the groups between these values.",
+    needs: "8 nights before free days.",
+    sources: [8],
+  },
+  {
     name: "Sleep debt",
     formula: "debt = (target − mean sleep per day) × valid days",
     text: "Over the last 14 days, naps included. Longer nights make up for shorter ones, which is an assumption. No original paper defines this sum, so it is a simple indicator and not a validated measure. Sleep needs differ between people, and the recommendation for adults is 7 hours or more.",
@@ -67,6 +74,10 @@ const SOURCES: [string, string][] = [
   [
     "Cornelissen, 2014. Cosinor-based rhythmometry. Theoretical Biology and Medical Modelling.",
     "https://doi.org/10.1186/1742-4682-11-16",
+  ],
+  [
+    "Fischer et al., 2017. Chronotypes in the US: influence of age and sex. PLoS ONE.",
+    "https://doi.org/10.1371/journal.pone.0178782",
   ],
 ];
 

@@ -70,6 +70,14 @@ export function makeReport(change: Partial<Report> = {}): Report {
         free: isFree(day),
       })),
     },
+    chronotype: {
+      status: "ok",
+      midpoint: { value: 4.5, low: 4.4, high: 4.6 },
+      bird: "nightjar",
+      first_quarter: 2.4,
+      last_quarter: 4.25,
+      nights: 9,
+    },
     sleep_debt: {
       status: "ok",
       value: 7,
@@ -99,6 +107,15 @@ export function makeReport(change: Partial<Report> = {}): Report {
       })),
     },
     rhythm_with_workouts: { status: "not_calculable", reason: "3 of 14 days needed" },
+    recap: {
+      days: 21,
+      heart_beats: 1_900_000,
+      recorded_hours: 480,
+      steps: 160_000,
+      longest_night: date(4),
+      latest_night: date(5),
+      earliest_morning: date(6),
+    },
     ...change,
   };
 }

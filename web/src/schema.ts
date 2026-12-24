@@ -60,6 +60,29 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ChronotypeOut
+         * @description The middle of sleep on free days, in hours since local midnight, compared with others.
+         */
+        ChronotypeOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            midpoint: components["schemas"]["IntervalOut"];
+            /**
+             * Bird
+             * @enum {string}
+             */
+            bird: "skylark" | "robin" | "nightingale" | "nightjar" | "owl";
+            /** First Quarter */
+            first_quarter: number;
+            /** Last Quarter */
+            last_quarter: number;
+            /** Nights */
+            nights: number;
+        };
+        /**
          * Config
          * @description What the interface needs to know before anything else.
          */
@@ -252,6 +275,29 @@ export interface components {
             unworn_episodes: number;
         };
         /**
+         * RecapOut
+         * @description What the strap counted, and the nights that stand out by date of waking up.
+         */
+        RecapOut: {
+            /** Days */
+            days: number;
+            /** Heart Beats */
+            heart_beats: number | null;
+            /** Recorded Hours */
+            recorded_hours: number;
+            /** Steps */
+            steps: number | null;
+            /**
+             * Longest Night
+             * Format: date
+             */
+            longest_night: string;
+            /** Latest Night */
+            latest_night: string | null;
+            /** Earliest Morning */
+            earliest_morning: string | null;
+        };
+        /**
          * RegularityOut
          * @description Sleep Regularity Index, from -100 to 100.
          */
@@ -288,12 +334,15 @@ export interface components {
             regularity: components["schemas"]["RegularityOut"] | components["schemas"]["NotCalculableOut"];
             /** Social Jet Lag */
             social_jet_lag: components["schemas"]["SocialJetLagOut"] | components["schemas"]["NotCalculableOut"];
+            /** Chronotype */
+            chronotype: components["schemas"]["ChronotypeOut"] | components["schemas"]["NotCalculableOut"];
             /** Sleep Debt */
             sleep_debt: components["schemas"]["SleepDebtOut"] | components["schemas"]["NotCalculableOut"];
             /** Rhythm */
             rhythm: components["schemas"]["RhythmOut"] | components["schemas"]["NotCalculableOut"];
             /** Rhythm With Workouts */
             rhythm_with_workouts: components["schemas"]["RhythmOut"] | components["schemas"]["NotCalculableOut"];
+            recap: components["schemas"]["RecapOut"];
         };
         /**
          * RhythmOut

@@ -1,4 +1,4 @@
-import type { Regularity, Rhythm, SleepDebt, SocialJetLag } from "../types";
+import type { Chronotype, Regularity, Rhythm, SleepDebt, SocialJetLag } from "../types";
 import { Facts } from "./Explain";
 
 export const RegularityFacts = ({ result }: { result: Regularity }) => (
@@ -19,6 +19,14 @@ export function JetLagFacts({ result }: { result: SocialJetLag }) {
     />
   );
 }
+
+export const ChronotypeFacts = ({ result }: { result: Chronotype }) => (
+  <Facts
+    basis={`${result.nights} nights before free days, trips left out.`}
+    limits="Whether an alarm clock woke you, or how old you are: young adults tend to be later. The study asked people in the United States about one weekend night each. The birds are our names for its groups."
+    source="Fischer et al., 2017"
+  />
+);
 
 export const DebtFacts = ({ result }: { result: SleepDebt }) => (
   <Facts
