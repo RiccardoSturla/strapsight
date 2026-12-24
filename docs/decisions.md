@@ -1,6 +1,6 @@
 # Decisions
 
-Short notes on choices that are not obvious from the code.
+Short notes on choices that are not obvious from the code. The ones about the metrics are in [Metrics](metrics.md).
 
 ## No database
 Each person analyses their own export and the server does not need to keep anything afterwards. A full year of data, about 750,000 rows, is read from an encrypted ZIP in about 0.2 seconds with a peak of roughly 115 MB of memory. Reading the file again is cheaper than storing it, and not storing health data is the simplest way to protect it.

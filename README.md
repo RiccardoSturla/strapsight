@@ -29,7 +29,9 @@ It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 
 ![Social jet lag in the demo: circles before workdays and diamonds before free days, with the two averages](docs/images/social-jet-lag.png)
 
-Before any metric, the export has to be repaired. In the one examined so far, one of the sleep files is dated a day late, some times are in UTC and others are local with no time zone, and clock changes leave days with 25 hours. Strapsight measures these defects in each export and shows what it found on the data quality page. How it does this is in the [specification](docs/spec.md), and the reasons for the main choices are in the [decisions](docs/decisions.md).
+[Metrics](docs/metrics.md) explains every calculation, with its sources, its limits and the reasons for our choices.
+
+Before any metric, the export has to be repaired. In the one examined so far, one of the sleep files is dated a day late, some times are in UTC and others are local with no time zone, and clock changes leave days with 25 hours. Strapsight measures these defects in each export and shows what it found on the data quality page. How it does this is in the [specification](docs/spec.md), and the reasons for the technical choices are in the [decisions](docs/decisions.md).
 
 ## Run it
 

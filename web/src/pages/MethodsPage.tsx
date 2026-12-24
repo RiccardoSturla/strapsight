@@ -191,6 +191,14 @@ export function MethodsPage({ inBrowser }: { inBrowser: boolean }) {
             This covers the app. It cannot protect you from other people or programs on your
             {inBrowser ? "device" : "computer"}.
           </p>
+          <h2>The reasons</h2>
+          <p>
+            Why each method was chosen, and what was left out, is explained in{" "}
+            <a href="https://github.com/RiccardoSturla/strapsight/blob/main/docs/metrics.md">
+              the documentation
+            </a>
+            .
+          </p>
           <h2>The ranges</h2>
           <p>
             Next to a result, "between" gives a 95% range: how much it could change with other days
