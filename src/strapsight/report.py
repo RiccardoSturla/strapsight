@@ -124,5 +124,5 @@ def make_report(
         active_week=active_week(timeline),
         night_effects=night_effects(timeline, details.summary["heart_rate"]),
         workouts=workout_log(timeline),
-        recap=make_recap(timeline),
+        recap=make_recap(timeline, details.summary["lowest"]),
     )

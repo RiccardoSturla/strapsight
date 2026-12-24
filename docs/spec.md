@@ -247,7 +247,7 @@ Each workout as it was recorded, next to the other ones of the same type.
 - **Not used:** pace and distance, which are nearly always missing, calories, which are an estimate that cannot be checked, and training load.
 
 ### 3.11 Recap
-Counts and records, not estimates: heart beats and steps recorded, workouts and their hours, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
+Counts and records, not estimates: heart beats and steps recorded, workouts and their hours, the sport with most workouts, the longest night, the night that began latest, the one that ended earliest and the one with the lowest mean heart rate of 10 minutes. Activities that the strap detected by itself have no sport and are left out of that count. Body age is not here, because it is an estimate. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
 ### 3.12 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
