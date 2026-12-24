@@ -42,6 +42,8 @@ class Person:
     """Beats per minute added while awake. Above zero, the day is no longer a pure wave."""
     commute_hours: tuple[float, ...] = ()
     """When a half-hour walk to or from work begins, on workdays."""
+    walking_share: float = 0.2
+    """Share of the minutes between 7:00 and 23:00 with some steps, walks to work left out."""
     heart_rate_interval: int = 1
     """Minutes between two heart rate records, a setting users can change."""
 
@@ -67,6 +69,7 @@ DEMO_PERSON = Person(
     heart_rate_amplitude=4.0,
     awake_heart_rate=14.0,
     commute_hours=(8.0, 17.75),
+    walking_share=0.1,
 )
 """The invented person of the demo. As in real life, heart rate jumps after waking up."""
 

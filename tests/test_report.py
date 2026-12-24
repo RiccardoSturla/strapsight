@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import pytest
 
+from strapsight.metrics.chronotype import Chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm
 from strapsight.metrics.regularity import SleepRegularity
 from strapsight.metrics.sleep_debt import SleepDebt, sleep_debt
@@ -36,6 +37,7 @@ def test_whole_export_gives_every_metric(tables: dict[str, pd.DataFrame]) -> Non
     assert isinstance(report, Report)
     assert isinstance(report.regularity, SleepRegularity)
     assert isinstance(report.social_jet_lag, SocialJetLag)
+    assert isinstance(report.chronotype, Chronotype)
     assert isinstance(report.sleep_debt, SleepDebt)
     assert isinstance(report.rhythm, HeartRateRhythm)
     assert isinstance(report.rhythm_with_workouts, HeartRateRhythm)

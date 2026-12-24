@@ -6,11 +6,13 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from strapsight.metrics.chronotype import Chronotype, chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
 from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt, sleep_debt
 from strapsight.metrics.social_jet_lag import FreeDays, SocialJetLag, social_jet_lag
 from strapsight.quality import QualityReport, assess_quality
+from strapsight.recap import Recap, make_recap
 from strapsight.result import NotCalculable
 from strapsight.timeline import Timeline, build_timeline
 
@@ -38,9 +40,11 @@ class Report:
     """Mean hours from falling asleep to waking up, trips included."""
     regularity: SleepRegularity | NotCalculable
     social_jet_lag: SocialJetLag | NotCalculable
+    chronotype: Chronotype | NotCalculable
     sleep_debt: SleepDebt | NotCalculable
     rhythm: HeartRateRhythm | NotCalculable
     rhythm_with_workouts: HeartRateRhythm | NotCalculable
+    recap: Recap
 
 
 def analyse(
@@ -77,7 +81,9 @@ def make_report(
         average_night=(nights["end"] - nights["start"]).mean() / pd.Timedelta(hours=1),
         regularity=sleep_regularity(timeline),
         social_jet_lag=social_jet_lag(timeline, chosen.free_days),
+        chronotype=chronotype(timeline, chosen.free_days),
         sleep_debt=sleep_debt(timeline, chosen.sleep_target),
         rhythm=heart_rate_rhythm(timeline),
         rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
+        recap=make_recap(timeline),
     )

@@ -17,6 +17,7 @@ from strapsight.timeline import Timeline
 MIN_FREE_NIGHTS = 8
 MIN_WORK_NIGHTS = 20
 SATURDAY, SUNDAY = 5, 6
+HOUR = pd.Timedelta(hours=1)
 
 
 @dataclass(frozen=True)
@@ -64,9 +65,7 @@ def social_jet_lag(
     if (~free).sum() < MIN_WORK_NIGHTS:
         return NotCalculable(f"{(~free).sum()} of {MIN_WORK_NIGHTS} nights before workdays needed")
 
-    middle = nights["start"] + (nights["end"] - nights["start"]) / 2
-    local = middle.dt.tz_localize(None) + pd.to_timedelta(nights["utc_offset"], unit="min")
-    midpoint = (local - dates.to_series()) / pd.Timedelta(hours=1)
+    midpoint = middle_of_nights(nights)
 
     # Resample calendar days, so that missing nights and trips do not join distant weeks.
     calendar = pd.date_range(dates[0], dates[-1])
@@ -89,3 +88,11 @@ def social_jet_lag(
         work_midpoint=work_midpoint,
         midpoints=pd.DataFrame({"midpoint": midpoint, "free": free}),
     )
+
+
+def middle_of_nights(nights: pd.DataFrame) -> pd.Series[float]:
+    """Return the local time halfway through each night, in hours since midnight."""
+    middle = nights["start"] + (nights["end"] - nights["start"]) / 2
+    local = middle.dt.tz_localize(None) + pd.to_timedelta(nights["utc_offset"], unit="min")
+    hours: pd.Series[float] = (local - pd.DatetimeIndex(nights.index).to_series()) / HOUR
+    return hours
