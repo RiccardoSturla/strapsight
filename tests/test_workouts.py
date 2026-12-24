@@ -125,10 +125,10 @@ def test_a_generated_person_gives_back_type_length_and_fall() -> None:
     assert isinstance(timeline, Timeline)
     table = log_of(timeline).workouts
 
-    assert set(table["type"]) == {1, 2, 3}
+    assert set(table["type"]) == {52, 1, 6}
     assert table["minutes"].between(30, 70).all()
     day = (table["start"].dt.normalize() - pd.Timestamp(person.first_day)).dt.days
-    effort = table["type"].map({1: 55, 2: 70, 3: 35}) + 9 * np.sin(5.0 * day)
+    effort = table["type"].map({52: 55, 1: 70, 6: 35}) + 9 * np.sin(5.0 * day)
     # Three minutes pass between the last minute of the workout and the one compared with it
     expected = effort * (1 - np.exp(-3 / person.heart_rate_lag))
     assert (table["fall"] - expected).abs().max() < 4

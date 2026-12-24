@@ -3,6 +3,7 @@ import { DotChart } from "../charts/DotChart";
 import { linePath, nearest, Plot, range } from "../charts/Plot";
 import { TrainingCalendar } from "../charts/TrainingCalendar";
 import { clock, duration, toTime } from "../format";
+import { sportName } from "../sports";
 import type { Report, UsualWorkout, Workout, WorkoutLog } from "../types";
 import { Facts, Missing } from "./Explain";
 import { Fact } from "./Fact";
@@ -28,6 +29,7 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
   const [index, setIndex] = useState(workouts.length - 1);
   const workout = workouts[index];
   if (!workout) return null;
+  const sport = sportName(workout.type);
   const compared = workout.minutes >= log.compared_from;
   const same = compared ? usual.find((other) => other.type === workout.type) : undefined;
   const start = (Date.parse(`${workout.start}Z`) - toTime(dateOf(workout))) / 3_600_000;
@@ -47,7 +49,7 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
       <div className="opening">
         <h1>{headline(workout, same)}</h1>
         <p className="soft">
-          {clock(start)} to {clock(start + workout.minutes / 60)}, type {workout.type}
+          {clock(start)} to {clock(start + workout.minutes / 60)}, {sport.toLowerCase()}
         </p>
       </div>
       <dl className="facts">
@@ -66,7 +68,7 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
           </p>
         </section>
         <section className="card chapter">
-          <h2>Your workouts of type {workout.type}</h2>
+          <h2>All your workouts: {sport.toLowerCase()}</h2>
           {same ? (
             <>
               <p>
@@ -74,7 +76,7 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
                 bpm. They usually last {duration(same.minutes / 60)}.
               </p>
               <DotChart
-                label={`Average heart rate in every workout of type ${workout.type}, over the usual range`}
+                label={`Average heart rate in every workout, ${sport.toLowerCase()}, over the usual range`}
                 points={group.map((position) => {
                   const other = workouts[position] as Workout;
                   return { time: toTime(dateOf(other)), value: other.heart_rate };
@@ -105,10 +107,10 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
             period={period}
           />
           <p className="soft">Bigger dots are longer workouts.</p>
-          <table className="types">
+          <table className="types" aria-label="Workouts by sport">
             <thead>
               <tr>
-                <th scope="col">Type</th>
+                <th scope="col">Sport</th>
                 <th scope="col">Workouts</th>
                 <th scope="col">Total</th>
               </tr>
@@ -116,21 +118,24 @@ function Log({ log, period }: { log: WorkoutLog; period: [number, number] }) {
             <tbody>
               {log.types.map((type) => (
                 <tr key={type.type}>
-                  <th scope="row">{type.type}</th>
+                  <th scope="row">{sportName(type.type)}</th>
                   <td>{type.workouts}</td>
                   <td>{duration(type.hours)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="soft">The export gives each sport a number, without its name.</p>
+          <p className="soft">
+            The export has a number for each sport. The names come from the documentation of Zepp
+            and from other programs, and a number that they do not have is shown as it is.
+          </p>
         </section>
       </div>
       <details className="prose">
         <summary>Workouts: method and limits</summary>
         <Facts
           basis={`${workouts.length} workouts as you recorded them, trips included. Each one is compared only with your own workouts of the same type.`}
-          limits="The sport, because the export has a number and not its name. How hard it was for your muscles. A wrist sensor can be wrong when the arm moves a lot, and it sees changes late."
+          limits="The sport you really did, if you chose another one on the strap. How hard it was for your muscles. A wrist sensor can be wrong when the arm moves a lot, and it sees changes late."
           source="Percentiles of your own workouts. On the fall after the end: Cole et al., 1999, and Bretonneau et al., 2024, on wrist sensors"
         />
       </details>

@@ -17,11 +17,12 @@ it("starts from the last workout and compares each with its own type", async () 
   expect(text()).toContain("shorter than 10 minutes are not compared");
 
   await back();
+  expect(text()).toContain("All your workouts: type 16");
   expect(text()).toContain("needs 10 workouts of the same type with heart rate, and there are 1");
 
   await back();
   expect(title()).toBe("Your heart worked harder than usual");
-  expect(text()).toContain("18:30 to 19:00, type 4");
+  expect(text()).toContain("18:30 to 19:00, strength training");
   expect(text()).toContain("Average134 bpm");
   expect(text()).toContain("Two minutes after the end it was 6 bpm lower.");
   expect(text()).toContain("between 110 and 130 bpm");
@@ -49,5 +50,5 @@ it("shows when and how often there was a workout", () => {
   // Three Mondays in different weeks, then a Wednesday and a Friday of the last one
   expect(new Set(dots.map((dot) => dot.getAttribute("cy"))).size).toBe(3);
   expect(new Set(dots.map((dot) => dot.getAttribute("cx"))).size).toBe(3);
-  expect(screen.getByRole("row", { name: "4 4 1 h 36 min" })).toBeTruthy();
+  expect(screen.getByRole("row", { name: "Strength training 4 1 h 36 min" })).toBeTruthy();
 });

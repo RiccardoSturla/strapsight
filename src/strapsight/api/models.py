@@ -334,7 +334,7 @@ class NightEffectsOut(BaseModel):
 
 
 class WorkoutOut(BaseModel):
-    """One recorded workout. The type is a number without a name in the export."""
+    """One recorded workout. The type is the number in the export."""
 
     start: datetime
     type: int

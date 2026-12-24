@@ -186,7 +186,8 @@ def _workout_plan(
     kind = np.where(trains, 1 + np.searchsorted([0.55, 0.85], choice), 0)
     length = np.array([0, 45, 30, 60])[kind] + 5 * np.floor(4 * spread)
     effort = np.array([0, 55, 70, 35])[kind] + 9 * np.sin(5.0 * every)
-    return kind[day], length[day], effort[day]
+    # Strength training, running and walking, with the numbers of a real export
+    return np.array([0, 52, 1, 6])[kind][day], length[day], effort[day]
 
 
 def _follow(effort: NDArray[np.float64], lag: float) -> NDArray[np.float64]:
