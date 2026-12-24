@@ -204,6 +204,25 @@ export interface components {
             nights: number;
         };
         /**
+         * HabitOut
+         * @description How often there was a workout, in whole weeks from Monday to Sunday.
+         */
+        HabitOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Weeks */
+            weeks: number;
+            /** Weeks With */
+            weeks_with: number;
+            /** Usual */
+            usual: number;
+            /** Longest Run */
+            longest_run: number;
+        };
+        /**
          * IntervalOut
          * @description A value with its 95% interval.
          */
@@ -403,6 +422,12 @@ export interface components {
             recorded_hours: number;
             /** Steps */
             steps: number | null;
+            /** Workouts */
+            workouts: number;
+            /** Workout Hours */
+            workout_hours: number;
+            /** Longest Workout */
+            longest_workout: number;
             /**
              * Longest Night
              * Format: date
@@ -611,6 +636,10 @@ export interface components {
             workouts: components["schemas"]["WorkoutOut"][];
             /** Usual */
             usual: components["schemas"]["UsualWorkoutOut"][];
+            /** Types */
+            types: components["schemas"]["WorkoutTypeOut"][];
+            /** Habit */
+            habit: components["schemas"]["HabitOut"] | components["schemas"]["NotCalculableOut"];
             /** Lead */
             lead: number;
             /** Trail */
@@ -640,6 +669,18 @@ export interface components {
             fall: number | null;
             /** Curve */
             curve: (number | null)[];
+        };
+        /**
+         * WorkoutTypeOut
+         * @description How often one type was recorded, and for how long in total.
+         */
+        WorkoutTypeOut: {
+            /** Type */
+            type: number;
+            /** Workouts */
+            workouts: number;
+            /** Hours */
+            hours: number;
         };
         /**
          * ZoneOut

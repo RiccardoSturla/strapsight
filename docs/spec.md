@@ -235,10 +235,11 @@ Each workout as it was recorded, next to the other ones of the same type.
 - **Type:** the export has a number and not a name, and no source for the names was found. The number is shown as it is.
 - **Fall after the end:** the higher of the last two minutes, minus the value 2 minutes after the end. It is shown for each workout, without a range or a trend.
 - **Why no trend:** heart rate recovery is measured from the peak of a maximal test in a laboratory [16], and wrist sensors see the fall late [17]. In the real export examined, workouts of the same type differ by much more than any change over time, and one says nothing about the next.
+- **Habit:** workouts per week from Monday to Sunday, only in whole weeks: the median, the weeks with at least one and the longest run of them. Workouts that were not recorded are unknown, so these are minimums.
 - **Not used:** pace and distance, which are nearly always missing, calories, which are an estimate that cannot be checked, and training load.
 
 ### 3.11 Recap
-Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
+Counts and records, not estimates: heart beats and steps recorded, workouts and their hours, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
 ### 3.12 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
@@ -247,7 +248,7 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed, is kept in the browser and can be restored in one tap. The demo starts here.
 2. **Night.** One night at a time: heart rate over the usual range, stages, every night on one chart, and what moved them. A night can be chosen on the wheel, on that chart, by date or one by one.
-3. **Workouts.** One workout at a time: heart rate, its fall after the end, and every workout of the same type on one chart.
+3. **Workouts.** One workout at a time: heart rate, its fall after the end, and every workout of the same type on one chart. Below, a calendar of all of them.
 4. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
 5. **Heart rate.** Daily rhythm with and without workouts.
 6. **Body.** The body age, its parts and the daily rhythm of the heart.
@@ -318,7 +319,7 @@ These guarantees cover the app, not the computer or browser it runs on.
 
 The generator starts from invented parameters and a fixed seed. It writes files with the same structure and defects as a real export: byte order mark, escaped quotes, mixed time zones, the one-day shift, the wrong `hr` column, nights across midnight, `24:xx` rows, gaps, and one trip across time zones. Known true values let the tests check what the metrics recover.
 
-The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit. It trains with three types of workout, and heart rate follows the effort with a delay. The heart also beats faster in the nights after a workout and in those that start late, by amounts the tests know.
+The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit. It trains with three types of workout on irregular days, with a pause of three weeks, and heart rate follows the effort with a delay. The heart also beats faster in the nights after a workout and in those that start late, by amounts the tests know.
 
 ## 7. Key tests
 

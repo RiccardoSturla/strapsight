@@ -19,6 +19,10 @@ class Recap:
     recorded_hours: float
     """How long the strap recorded heart rate."""
     steps: int | None
+    workouts: int
+    workout_hours: float
+    longest_workout: float
+    """In hours. Zero without workouts."""
     longest_night: date
     latest_night: date | None
     """The night at home that began latest, by date of waking up."""
@@ -37,11 +41,16 @@ def make_recap(timeline: Timeline) -> Recap:
     start = nights["start"].dt.tz_localize(None) + offset - midnight
     end = nights["end"].dt.tz_localize(None) + offset - midnight
     home = ~nights["away"]
+    workouts = timeline.workouts
+    hours = [length / pd.Timedelta(hours=1) for length in workouts["end"] - workouts["start"]]
     return Recap(
         days=(nights.index[-1] - nights.index[0]).days + 1,
         heart_beats=int(rate.sum() * timeline.recording_interval) if len(rate) else None,
         recorded_hours=len(rate) * timeline.recording_interval / 60,
         steps=int(steps.sum()) if len(steps) else None,
+        workouts=len(hours),
+        workout_hours=sum(hours),
+        longest_workout=max(hours, default=0.0),
         longest_night=_date((nights["end"] - nights["start"]).idxmax()),
         latest_night=_date(start[home].idxmax()) if home.any() else None,
         earliest_morning=_date(end[home].idxmin()) if home.any() else None,

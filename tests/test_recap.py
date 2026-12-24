@@ -21,8 +21,18 @@ def test_beats_and_steps_are_counted() -> None:
     recap = make_recap(timeline_of(60.0, 10.0))
     assert (recap.heart_beats, recap.recorded_hours, recap.steps) == (86_400, 24, 14_400)
 
+    assert (recap.workouts, recap.workout_hours, recap.longest_workout) == (0, 0, 0)
+
     sparse = make_recap(timeline_of(60.0, 0.0, interval=5))
     assert (sparse.heart_beats, sparse.recorded_hours) == (86_400, 24)
+
+
+def test_workouts_are_counted() -> None:
+    start = pd.to_datetime(["2025-01-06 10:00", "2025-01-07 10:00"], utc=True)
+    end = start + pd.to_timedelta([30, 90], unit="min")
+    workouts = pd.DataFrame({"start": start, "end": end, "type": 1})
+    recap = make_recap(replace(timeline_of(60.0, 10.0), workouts=workouts))
+    assert (recap.workouts, recap.workout_hours, recap.longest_workout) == (2, 2, 1.5)
 
 
 def test_missing_records_are_not_zero() -> None:

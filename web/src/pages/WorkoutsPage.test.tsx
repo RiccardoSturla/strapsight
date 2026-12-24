@@ -2,9 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { makeReport } from "../fixture";
+import type { Report } from "../types";
 import { WorkoutsPage } from "./WorkoutsPage";
 
-const show = () => render(<WorkoutsPage log={makeReport().workouts} />);
+const show = (change: Partial<Report> = {}) => render(<WorkoutsPage report={makeReport(change)} />);
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const text = () => document.body.textContent;
 const back = () => userEvent.click(screen.getByRole("button", { name: "Previous workout" }));
@@ -36,6 +37,17 @@ it("says when a workout has no heart rate", async () => {
 });
 
 it("says why there is nothing to show", () => {
-  render(<WorkoutsPage log={{ status: "not_calculable", reason: "no workout" }} />);
+  show({ workouts: { status: "not_calculable", reason: "no workout" } });
   expect(text()).toContain("Found no workout.");
+});
+
+it("shows when and how often there was a workout", () => {
+  show();
+  expect(text()).toContain("At least one workout in 3 of 3 weeks, and 1 workout in a usual week.");
+  const dots = [...document.querySelectorAll("circle.dot")];
+  expect(dots).toHaveLength(5);
+  // Three Mondays in different weeks, then a Wednesday and a Friday of the last one
+  expect(new Set(dots.map((dot) => dot.getAttribute("cy"))).size).toBe(3);
+  expect(new Set(dots.map((dot) => dot.getAttribute("cx"))).size).toBe(3);
+  expect(screen.getByRole("row", { name: "4 4 1 h 36 min" })).toBeTruthy();
 });

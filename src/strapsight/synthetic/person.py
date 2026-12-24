@@ -45,7 +45,7 @@ class Person:
     commute_steps: tuple[int, int] = (5, 110)
     """Range of the steps in a minute of those walks."""
     varied_workouts: bool = False
-    """Workouts of three types, with some left out. Otherwise the same one every third day."""
+    """Workouts of three types on irregular days. Otherwise the same one every third day."""
     heart_rate_lag: float = 0.0
     """Minutes that heart rate takes to follow a workout, as a time constant."""
     workout_effect: float = 0.0
