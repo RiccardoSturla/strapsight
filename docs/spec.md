@@ -1,16 +1,20 @@
-# Strapsight: first version specification
+# Strapsight: specification
 
-Status: approved on 23 December 2026.
+This describes version 0.1.0.
 
 Strapsight reads a Zepp export from an Amazfit Helio Strap and reports sleep and heart rate metrics. Each metric comes with its method, uncertainty and limits. It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 
 ## 1. Scope
 
-**In the first version:** export reading and cleaning, a data quality report, four metrics (sleep regularity, social jet lag, sleep debt, daily heart rate rhythm), a demo with synthetic data, and a private mode that runs on the user's computer.
+**Included:**
+- export reading and cleaning, and a data quality report;
+- metrics on sleep (regularity, social jet lag, chronotype, sleep debt), on the heart (rate asleep, daily rhythm, what moved the nights) and on activity (active minutes, workouts);
+- an experimental body age, and a recap of counts and records;
+- a demo with synthetic data, a private mode that runs on the user's computer, and a version that runs entirely in the browser and can be installed on a phone.
 
 **Not planned:** a database or user accounts. The app is a small tool that each person runs on their own export, so there is nothing to store.
 
-**Not in the first version:** uploads to a hosted server, other devices, a check of the sleep stages, forecasts, medical advice.
+**Not included:** uploads to a hosted server, other devices, a check of the sleep stages, forecasts, medical advice.
 
 ## 2. Reading the export
 

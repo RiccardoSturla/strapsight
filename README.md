@@ -2,6 +2,8 @@
 
 Sleep and heart rate metrics from an Amazfit Helio Strap export, each with its method, uncertainty and limits.
 
+**[Try the demo](https://riccardosturla.github.io/strapsight/)** in the browser, with nothing to install. It opens on the data of an invented person, and can also read your own export without sending it anywhere.
+
 ![A wheel with one ray for every night of a year in the demo, and below it tiles with body age, heart rate asleep and sleep regularity](docs/images/year.png)
 
 *The demo: a year in the life of an invented person.*
@@ -31,7 +33,7 @@ Before any metric, the export has to be repaired. In the one examined so far, on
 
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/). Download this repository, open a terminal in its folder and choose one of the two modes. The first start takes a few minutes, because it builds the app.
+The [online version](https://riccardosturla.github.io/strapsight/) needs nothing. To run the app on your own computer, you need [Docker](https://docs.docker.com/get-started/get-docker/). Download this repository, open a terminal in its folder and choose one of the two modes. The first start takes a few minutes, because it builds the app.
 
 | Command | Mode |
 |---|---|
