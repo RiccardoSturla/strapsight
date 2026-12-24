@@ -3,9 +3,10 @@
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
+from io import BytesIO
 from pathlib import Path
 from typing import IO, BinaryIO
-from zipfile import BadZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 import pandas as pd
 import pyzipper
@@ -55,6 +56,19 @@ def read_export(source: Path | BinaryIO, password: str | None = None) -> dict[st
     if isinstance(source, Path) and source.is_dir():
         return _read_folder(source)
     return _read_zip(source, password)
+
+
+def write_tables(tables: dict[str, pd.DataFrame]) -> bytes:
+    """Return a ZIP file without password that holds these tables and nothing else.
+
+    `read_export` gives the same tables back. The other files and columns of the export are gone,
+    and with them the profile.
+    """
+    archive = BytesIO()
+    with ZipFile(archive, "w", ZIP_DEFLATED) as target:
+        for table, frame in tables.items():
+            target.writestr(f"{table}/{table}_0.csv", frame.to_csv(index=False))
+    return archive.getvalue()
 
 
 def _read_folder(folder: Path) -> dict[str, pd.DataFrame]:

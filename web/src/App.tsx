@@ -30,12 +30,23 @@ const DEFAULTS: Settings = {
 
 const DEMO_NOTICE = "Demo: an invented person, no real data.";
 
+const NOT_SAVED =
+  "The browser could not save the export. You can read the report now, but next time you will need the file again.";
+const NOT_DELETED =
+  "The browser could not delete the export. Delete the data of this site in the settings of the browser.";
+
 /** What is on screen: always one report with the settings and the file it comes from. */
 interface View {
   report: Report | NotCalculable;
   settings: Settings;
-  /** The file lives only here, in the memory of the browser. Without one, it is the demo. */
+  /** Without a file, it is the demo. */
   source: Export | null;
+}
+
+/** An export that the browser keeps between visits, because somebody asked for it. */
+interface Saved {
+  source: Export;
+  settings: Settings;
 }
 
 export function App({ backend }: { backend: Backend }) {
@@ -43,6 +54,7 @@ export function App({ backend }: { backend: Backend }) {
   const [page, goTo] = usePage();
   const [config, setConfig] = useState<Config | null>(null);
   const [view, setView] = useState<View | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(backend.inBrowser);
@@ -55,14 +67,23 @@ export function App({ backend }: { backend: Backend }) {
   }, [page]);
 
   const load = useCallback(
-    async (settings: Settings, source: Export | null) => {
+    async (settings: Settings, source: Export | null, quiet = false) => {
       const request = ++latest.current; // an older answer must not replace a newer one
-      setBusy(true);
+      setBusy(!quiet);
       setProblem(null);
       try {
         const report = await (source ? backend.analyse(settings, source) : backend.demo(settings));
         if (request !== latest.current) return false;
         setView({ report, settings, source });
+        if (source?.savedOn && backend.shelf) {
+          const { file, savedOn } = source;
+          try {
+            await backend.shelf.write({ file, settings, report, savedOn });
+            setSaved({ source, settings });
+          } catch {
+            setProblem(NOT_SAVED);
+          }
+        }
         return true;
       } catch (error) {
         if (request === latest.current) setProblem((error as Error).message);
@@ -75,13 +96,22 @@ export function App({ backend }: { backend: Backend }) {
   );
 
   useEffect(() => {
-    backend.config().then(
-      (answer) => {
-        setConfig(answer);
-        if (answer.mode === "private" && !location.hash) goTo("export");
-      },
-      (error: Error) => setProblem(error.message),
-    );
+    async function open() {
+      const kept = await backend.shelf?.read().catch(() => null);
+      const answer = await backend.config();
+      if (kept) {
+        const { file, report, savedOn } = kept;
+        const settings = { ...DEFAULTS, ...kept.settings };
+        const source = { file, password: "", savedOn };
+        setSaved({ source, settings });
+        if (report) {
+          setView({ report, settings, source });
+          void load(settings, source, true); // the app may calculate better than last time
+        }
+      } else if (answer.mode === "private" && !location.hash) goTo("export");
+      setConfig(answer);
+    }
+    open().catch((error: Error) => setProblem(error.message));
     backend.ready().then(
       () => setStarting(false),
       (error: Error) => {
@@ -89,24 +119,37 @@ export function App({ backend }: { backend: Backend }) {
         setProblem(error.message);
       },
     );
-  }, [backend, goTo]);
+  }, [backend, goTo, load]);
 
-  // The demo is only computed when somebody wants to see it
+  // A report is only computed when somebody wants to see it
   const isReport = page !== "export" && page !== "methods";
-  const needsDemo = config !== null && isReport && view === null;
+  const needsReport = config !== null && isReport && view === null;
   useEffect(() => {
-    if (needsDemo) void load(DEFAULTS, null);
-  }, [needsDemo, load]);
+    if (needsReport) void load(saved?.settings ?? DEFAULTS, saved?.source ?? null);
+  }, [needsReport, saved, load]);
 
-  function forget() {
+  function close() {
     latest.current++;
+    setBusy(false);
     setNight(null);
     setView(null);
     goTo("export");
   }
 
+  async function remove() {
+    if (isSaved) close();
+    try {
+      await backend.shelf?.remove();
+      setSaved(null);
+      setProblem(null);
+    } catch {
+      setProblem(NOT_DELETED);
+    }
+  }
+
   const source = view?.source ?? null;
   const settings = view?.settings ?? DEFAULTS;
+  const isSaved = source !== null && source === saved?.source;
   return (
     <>
       <header className="wrap">
@@ -128,10 +171,14 @@ export function App({ backend }: { backend: Backend }) {
         <p className="wrap">
           {source ? (
             <>
-              Your export. It stays on this {device}.{" "}
-              <button type="button" className="link" onClick={forget}>
-                Close it
-              </button>
+              {isSaved ? "Your export, saved on" : "Your export. It stays on"} this {device}.{" "}
+              {isSaved ? (
+                <a href="#export">Manage it</a>
+              ) : (
+                <button type="button" className="link" onClick={close}>
+                  Close it
+                </button>
+              )}
             </>
           ) : view || config?.mode !== "private" ? (
             DEMO_NOTICE
@@ -185,11 +232,24 @@ export function App({ backend }: { backend: Backend }) {
             inBrowser={backend.inBrowser}
             settings={settings}
             open={source !== null}
-            onOpen={async (chosen, file) => {
-              if (!(await load(chosen, file))) return;
+            canKeep={backend.shelf !== undefined}
+            savedOn={saved?.source.savedOn}
+            onOpen={async (chosen, file, keep) => {
+              let chosenSource = file;
+              if (keep && backend.shelf)
+                try {
+                  const condensed = await backend.shelf.condense(file);
+                  const savedOn = new Date().toISOString();
+                  chosenSource = { file: condensed, password: "", savedOn };
+                } catch (error) {
+                  setProblem((error as Error).message);
+                  return;
+                }
+              if (!(await load(chosen, chosenSource))) return;
               setNight(null);
               goTo("year");
             }}
+            onDelete={remove}
           />
         )}
         {page === "methods" && <MethodsPage inBrowser={backend.inBrowser} />}

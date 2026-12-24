@@ -4,13 +4,16 @@ import json
 import subprocess
 import sys
 from io import BytesIO
+from zipfile import ZipFile
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from strapsight.api import browser
 from strapsight.api.app import create_app
-from strapsight.api.browser import answer
+from strapsight.api.browser import answer, condense
+from strapsight.ingest.export import TABLES, read_export
 from strapsight.synthetic import Person, make_export
 
 SETTINGS = {"home_zone": "Europe/Berlin", "sleep_target": 7.5}
@@ -59,6 +62,37 @@ def test_problems_are_explained_without_what_was_sent(
 
     assert message in detail
     assert "secret" not in detail.lower()
+
+
+def test_what_is_kept_gives_the_same_report_without_the_password(archive: bytes) -> None:
+    kept = condense(archive, PASSWORD)
+
+    assert isinstance(kept, bytes)
+    settings = json.dumps(SETTINGS)
+    assert answer(settings, kept) == answer(settings, archive, PASSWORD)
+
+
+def test_only_the_columns_of_the_analysis_are_kept(archive: bytes) -> None:
+    kept = condense(archive, PASSWORD)
+
+    assert isinstance(kept, bytes)
+    with ZipFile(BytesIO(kept)) as file:
+        columns = {
+            name.split("/")[0]: file.read(name).decode().splitlines()[0].split(",")
+            for name in file.namelist()
+        }
+    assert columns.keys() == TABLES.keys()  # USER is not one of them
+    assert all(set(columns[table]) == set(TABLES[table]) for table in TABLES)
+    original = read_export(BytesIO(archive), PASSWORD)
+    for table, frame in read_export(BytesIO(kept)).items():
+        pd.testing.assert_frame_equal(frame, original[table])
+
+
+def test_nothing_is_kept_with_a_wrong_password(archive: bytes) -> None:
+    problem = condense(archive, "wrong-secret")
+
+    assert isinstance(problem, str)
+    assert "password" in json.loads(problem)["detail"]
 
 
 def test_unexpected_error_does_not_quote_the_data(

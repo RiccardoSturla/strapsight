@@ -48,7 +48,7 @@ Your export is processed in memory on your computer and nothing is kept. Only yo
 
 Open **https://riccardosturla.github.io/strapsight/**. This version runs entirely inside the browser, with no server: Python itself works in the page, and your export never leaves the phone.
 
-On Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. It has been installed and used on one Android phone; Safari has not been tried.
+On Android, choose "Install app" or "Add to Home screen" in the menu of Chrome. The first start downloads about 25 MB, and from then on it also works without a connection. If you tick "Keep it on this device", your export opens by itself the next time; it is [saved only on the phone](docs/privacy.md#if-you-choose-to-keep-it), and you can delete it there. It has been installed and used on one Android phone; Safari has not been tried.
 
 ## Limits
 - Only one real export has been examined. Other exports may have defects that are not known yet.

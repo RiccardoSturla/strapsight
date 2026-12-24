@@ -7,12 +7,20 @@ A Zepp export holds months of health data: when you sleep, when you are away fro
 2. The browser sends both to Strapsight, which runs on the same computer.
 3. Strapsight opens the ZIP in memory and reads five tables: `SLEEP`, `SLEEP_MINUTE`, `HEARTRATE_AUTO`, `ACTIVITY_MINUTE` and `SPORT`. `USER`, which holds your name and birthday, is never opened.
 4. It sends the report back, then releases the file and the password.
-5. Your age is asked only for the body age, and only if you want it. It is treated like the other settings: never logged or stored.
+5. Your age is asked only for the body age, and only if you want it. It is treated like the other settings: never logged, and stored only if you choose to keep the export.
 6. When you change a setting, the browser sends the file again, because nothing was kept.
 
 In the version that runs inside the browser there is no second step: Python works in the page, so the file is not sent to any server. The website only delivers the app.
 
-"Close it" at the top of the page, or closing the page itself, makes the browser forget the file. Your ZIP stays where you saved it: Strapsight does not change or delete it.
+### If you choose to keep it
+The version inside the browser can keep one export between visits. It does so only if you tick "Keep it on this device", which is off at the start. Private mode on a computer does not offer it.
+
+- **What is kept:** the columns of the five tables that the analysis reads, the last report and your settings, including your age if you gave it. The ZIP itself, its password, `USER` and every other file are not.
+- **Where:** in the database that the browser reserves for this site (IndexedDB), on this device only. No server receives it.
+- **How to delete it:** "Delete it from this device" under "Your export", or by deleting the data of the site in the browser. The browser may also delete it when space runs low, so keep your ZIP.
+- **It is not encrypted by Strapsight.** A key stored next to the data would protect nothing. What protects it is the lock and the encryption of the device, so do not use it on a shared one.
+
+"Close it" at the top of the page, or closing the page itself, makes the browser forget an export that you did not choose to keep. Your ZIP stays where you saved it: Strapsight does not change or delete it.
 
 ## What is guaranteed, and how it is checked
 
@@ -31,6 +39,8 @@ In the version that runs inside the browser there is no second step: Python work
 
 For the version inside the browser, `web/browser/check.mjs` uses the real page in Chrome and checks that:
 - nothing is sent while an export is analysed;
+- nothing is kept without asking, and what is kept has neither the profile nor the password;
+- a kept export opens again with the same report, and nothing is left after deleting it;
 - neither the page nor Python can contact another site;
 - it also works with the website switched off.
 
@@ -43,6 +53,8 @@ The tests are in `tests/test_api.py` and `tests/test_export.py`, the container c
 - **Memory moved to disk.** When memory runs low, the operating system may write part of it to disk. Strapsight cannot prevent that; an encrypted disk helps.
 - **Other ways to start it.** The limit to this computer comes from `compose.yaml`, or from the default settings without Docker. Changing the address or the port mapping can open the app to your network.
 - **The website, in the version inside the browser.** Whoever controls the site can change the app that it delivers. Use an address that you trust, or your own.
+- **A kept export, on an unlocked device.** Whoever can open the browser can open the report. Other programs with access to the files of the browser, and other pages at the same website address, could read the data too.
+- **Traces after deleting.** The browser decides when the deleted bytes are really removed from the disk.
 - **A copy that you share.** A screenshot of the report is health data too.
 
 Strapsight has no code that contacts other computers while it runs, but nothing blocks the container from doing so. Building it downloads the base images and the libraries.

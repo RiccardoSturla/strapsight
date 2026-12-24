@@ -235,7 +235,7 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 
 ## 4. Screens
 
-1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
+1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed, is kept in the browser and can be restored in one tap. The demo starts here.
 2. **Night.** One night at a time: heart rate over the usual range, stages, every night on one chart, and what moved them. A night can be chosen on the wheel, on that chart, by date or one by one.
 3. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
 4. **Heart rate.** Daily rhythm with and without workouts.
@@ -245,7 +245,7 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 8. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
 9. **Methods.** Formulas, sources, limits, and the path the data take.
 
-A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
+A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left. The version inside the browser can also keep one export between visits, only if asked: the columns that the analysis reads, the last report and the settings, without the password and the profile. It then opens by itself, and can be deleted on the same page.
 
 A settings panel holds home time zone, free days, sleep target, age and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 
@@ -292,7 +292,8 @@ The demo accepts the same preferences as a real analysis. They travel in the bod
 Private mode needs an explicit setting. If it is missing or invalid, the app starts in demo mode.
 
 ### Privacy guarantees, each covered by a test
-- The upload is processed in memory. Nothing is stored; changing a setting sends the file again from the browser. The container has a read-only file system.
+- The upload is processed in memory. The server stores nothing; changing a setting sends the file again from the browser. The container has a read-only file system.
+- The version inside the browser stores an export only if asked, on the device, without the password and the profile, and deletes it completely.
 - The ZIP password is used once to open the file. It is never stored or logged.
 - The app is published on `127.0.0.1` only and rejects requests for other host names.
 - The page loads nothing from other servers, enforced by a Content Security Policy.
