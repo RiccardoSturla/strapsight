@@ -245,7 +245,7 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 8. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
 9. **Methods.** Formulas, sources, limits, and the path the data take.
 
-A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left. The version inside the browser can also keep one export between visits, only if asked: the columns that the analysis reads, the last report and the settings, without the password and the profile. It then opens by itself, and can be deleted on the same page.
+A line at the top says when the report shows the invented person. For an open export there is no line: "Your export" in the bar at the top says whether it is saved, and closes or deletes it. The browser keeps the file and its password in memory until the export is closed or the page is left. The version inside the browser can also keep one export between visits, only if asked: the columns that the analysis reads, the last report and the settings, without the password and the profile. It then opens by itself, and can be deleted on the same page.
 
 A settings panel holds home time zone, free days, sleep target, age and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 

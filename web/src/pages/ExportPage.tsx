@@ -14,12 +14,13 @@ interface Props {
   config: Config;
   inBrowser: boolean;
   settings: Settings;
-  /** Whether an export is already open. */
+  /** Whether an export is open that will not be kept. */
   open: boolean;
   canKeep: boolean;
   /** When the export that the browser keeps was saved. */
   savedOn: string | undefined;
   onOpen: (settings: Settings, source: Export, keep: boolean) => Promise<void>;
+  onClose: () => void;
   onDelete: () => void;
 }
 
@@ -28,7 +29,7 @@ export function ExportPage(props: Props) {
 }
 
 function PrivatePage(props: Props) {
-  const { config, inBrowser, settings, open, canKeep, savedOn, onOpen, onDelete } = props;
+  const { config, inBrowser, settings, open, canKeep, savedOn, onOpen, onClose, onDelete } = props;
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [draft, setDraft] = useState(settings);
@@ -47,6 +48,20 @@ function PrivatePage(props: Props) {
   return (
     <div className="wrap start">
       <div>
+        {open && (
+          <section className="card saved">
+            <h2>Your export is open</h2>
+            <p className="soft">It is not saved, and is gone when you close it or the page.</p>
+            <div className="actions">
+              <a className="plain" href="#year">
+                See the report
+              </a>
+              <button type="button" className="plain" onClick={onClose}>
+                Close it
+              </button>
+            </div>
+          </section>
+        )}
         {savedOn && (
           <section className="card saved">
             <h2>Your export is saved on this device</h2>
@@ -64,7 +79,7 @@ function PrivatePage(props: Props) {
             </div>
           </section>
         )}
-        <h1>{savedOn ? "Open a newer Zepp export" : "Open your Zepp export"}</h1>
+        <h1>{savedOn || open ? "Open another Zepp export" : "Open your Zepp export"}</h1>
         <form onSubmit={submit}>
           <label className="drop">
             <b>{file ? file.name : "Choose the ZIP file"}</b>

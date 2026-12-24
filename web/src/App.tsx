@@ -28,8 +28,6 @@ const DEFAULTS: Settings = {
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
-const DEMO_NOTICE = "Demo: an invented person, no real data.";
-
 const NOT_SAVED =
   "The browser could not save the export. You can read the report now, but next time you will need the file again.";
 const NOT_DELETED =
@@ -50,7 +48,6 @@ interface Saved {
 }
 
 export function App({ backend }: { backend: Backend }) {
-  const device = backend.inBrowser ? "device" : "computer";
   const [page, goTo] = usePage();
   const [config, setConfig] = useState<Config | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -150,48 +147,32 @@ export function App({ backend }: { backend: Backend }) {
   const source = view?.source ?? null;
   const settings = view?.settings ?? DEFAULTS;
   const isSaved = source !== null && source === saved?.source;
+  const isDemo = config !== null && !source && (view !== null || config.mode === "demo");
   return (
     <>
-      <header className="wrap">
-        <span className="brand">Strapsight</span>
-        <Links label="Pages" pages={MAIN} current={page} />
-        <a className="plain" href="#export" aria-current={page === "export" ? "page" : undefined}>
-          Your export
-        </a>
-        <button
-          type="button"
-          className="plain"
-          disabled={!view || !isReport}
-          onClick={() => setEditing(true)}
-        >
-          Settings
-        </button>
-      </header>
-      <div className="notice">
-        <p className="wrap">
-          {source ? (
-            <>
-              {isSaved ? "Your export, saved on" : "Your export. It stays on"} this {device}.{" "}
-              {isSaved ? (
-                <a href="#export">Manage it</a>
-              ) : (
-                <button type="button" className="link" onClick={close}>
-                  Close it
-                </button>
-              )}
-            </>
-          ) : view || config?.mode !== "private" ? (
-            DEMO_NOTICE
-          ) : (
-            `Private mode. Everything happens on this ${device}.`
+      <header>
+        <div className="wrap">
+          <a className="brand" href="#year">
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="30" height="30" />
+            Strapsight
+          </a>
+          <Links label="Pages" pages={MAIN} current={page} />
+          <a className="plain" href="#export" aria-current={page === "export" ? "page" : undefined}>
+            Your export
+          </a>
+          {view && isReport && (
+            <button type="button" className="plain" onClick={() => setEditing(true)}>
+              Settings
+            </button>
           )}
+        </div>
+      </header>
+      {isDemo && <p className="wrap notice">Demo: an invented person, no real data.</p>}
+      {starting && (page === "export" || !view) && (
+        <p className="wrap notice" role="status">
+          Getting Python ready, about 25 MB the first time.
         </p>
-        {starting && (
-          <p className="wrap" role="status">
-            Getting Python ready, about 25 MB the first time.
-          </p>
-        )}
-      </div>
+      )}
       <main aria-busy={busy}>
         {problem && (
           <p className="wrap problem" role="alert">
@@ -231,7 +212,7 @@ export function App({ backend }: { backend: Backend }) {
             config={config}
             inBrowser={backend.inBrowser}
             settings={settings}
-            open={source !== null}
+            open={source !== null && !isSaved}
             canKeep={backend.shelf !== undefined}
             savedOn={saved?.source.savedOn}
             onOpen={async (chosen, file, keep) => {
@@ -249,6 +230,7 @@ export function App({ backend }: { backend: Backend }) {
               setNight(null);
               goTo("year");
             }}
+            onClose={close}
             onDelete={remove}
           />
         )}
