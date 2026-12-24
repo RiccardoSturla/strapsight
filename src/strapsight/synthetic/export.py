@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from io import StringIO
 from pathlib import Path
 from typing import BinaryIO
@@ -150,12 +150,29 @@ def _simulate_minutes(
     rate = person.heart_rate_mean + rhythm + noise
     rate += WORKOUT_EXTRA_HEART_RATE * workout + COMMUTE_EXTRA_HEART_RATE * commute
     rate += person.awake_heart_rate * awake
+    for night in nights:
+        rate[minutes.index.slice_indexer(night.start, night.end - timedelta(minutes=1))] += (
+            _night_effects(person, night)
+        )
     minutes["heartRate"] = np.clip(np.rint(rate), 35, 200).astype(int)
 
     out = rng.random(len(hour)) < person.walking_share
     walking = (minutes["stage"] == "") & (hour >= 7) & (hour < 23) & out
-    minutes["steps"] = np.where(walking | workout | commute, rng.integers(5, 110, len(hour)), 0)
+    steps = rng.integers(5, 110, len(hour))
+    low, high = person.commute_steps
+    steps = np.where(commute, low + (steps - 5) * (high - low) // 105, steps)
+    minutes["steps"] = np.where(walking | workout | commute, steps, 0)
     return minutes
+
+
+def _night_effects(person: Person, night: Night) -> float:
+    """Return the beats that the day before and a late start add to a night."""
+    day_before = (night.wake_date - person.first_day).days - 1
+    trained = day_before % WORKOUT_EVERY_DAYS == 0
+    midnight = datetime.combine(night.wake_date, time(), person.zone_at(night.start))
+    start = (night.start - midnight) / timedelta(hours=1)
+    late = start - (person.midsleep_hour - person.sleep_hours / 2) >= 1
+    return person.workout_effect * trained + person.late_effect * late
 
 
 def _sleep_labels(person: Person, index: pd.Index) -> pd.DatetimeIndex:

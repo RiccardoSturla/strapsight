@@ -202,16 +202,41 @@ Each night next to the usual range of the same person. There is no score and no 
 - **Minimum data†:** 14 nights at home with heart rate.
 - **Limits:** the range describes the whole recording, so a slow change over the year makes it wider. It does not say why a night is different.
 
-### 3.8 Recap
+### 3.8 What moved the nights
+Whether heart rate asleep differs after some kinds of day. It is a comparison between the nights of one person and not an experiment, and no published method is claimed for it.
+
+```
+rate − median of the 29 days around = a + b₁ workout + b₂ late start + b₃ many steps
+```
+
+- **Workout:** the day before the night has a recorded workout.
+- **Late start:** falling asleep at least 1 hour† later than the median of the 29 days around.
+- **Many steps:** the day before is in the top quarter† of the days for steps.
+- **Estimate:** least squares with the three together, because one day can have all of them. The median of the month† around removes seasons and slow changes.
+- **Interval:** bootstrap of calendar weeks, as for the other metrics. In simulations with independent nights it contains the true value in about 91 to 94% of cases with 3 months of data, and 95% with 6 months or more.
+- **Minimum data†:** 10 nights with and 10 without each kind of day. A kind of day with fewer is left out. Trips are left out.
+- **Shown:** "faster" and "calmer" appear only if the whole interval is on one side of zero, otherwise "no clear effect".
+- **Limits:** days with a workout can differ in ways the export does not have, such as dinner, alcohol or stress. With three comparisons, one that looks clear by chance is more likely than with one.
+
+### 3.9 Active minutes
+Minutes in the last 7 days inside a recorded workout, or with 100 steps or more. A minute that is both counts once.
+
+- **Why 100:** a review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults [14].
+- **Next to it:** the 150 to 300 minutes of moderate activity a week that the World Health Organization recommends for adults [15], and the weeks that reached 150.
+- **Simplification:** a hard minute would count double in the recommendation. Here every minute counts once, so the total can be too low. A gentle workout also counts in full, so it can be too high.
+- **Not used:** heart rate zones. No source for their limits could be checked, and they need an estimated maximum heart rate.
+- **Minimum data†:** 5 days with 80% of the minutes known in the last 7. Weeks are counted back from the last day, trips included.
+
+### 3.10 Recap
 Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
-### 3.9 Not calculable
+### 3.11 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
 
 ## 4. Screens
 
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
-2. **Night.** One night at a time: heart rate over the usual range, stages, and every night on one chart. A night can be chosen on the wheel, on that chart, by date or one by one.
+2. **Night.** One night at a time: heart rate over the usual range, stages, every night on one chart, and what moved them. A night can be chosen on the wheel, on that chart, by date or one by one.
 3. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
 4. **Heart rate.** Daily rhythm with and without workouts.
 5. **Body.** The body age, its parts and the daily rhythm of the heart.
@@ -281,7 +306,7 @@ These guarantees cover the app, not the computer or browser it runs on.
 
 The generator starts from invented parameters and a fixed seed. It writes files with the same structure and defects as a real export: byte order mark, escaped quotes, mixed time zones, the one-day shift, the wrong `hr` column, nights across midnight, `24:xx` rows, gaps, and one trip across time zones. Known true values let the tests check what the metrics recover.
 
-The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit.
+The person in the demo has a full year of data and a less regular heart rate: it jumps after waking up and during walks to work. A single wave does not describe such a day well, and the demo should show that limit. The heart also beats faster in the nights after a workout and in those that start late, by amounts the tests know.
 
 ## 7. Key tests
 
@@ -293,6 +318,8 @@ The person in the demo has a full year of data and a less regular heart rate: it
 | Social jet lag | Recovers a known shift; handles midpoints on both sides of midnight |
 | Sleep debt | Missing nights are never counted as zero |
 | Heart rate | Recovers known level, amplitude and peak time, including peaks near midnight |
+| What moved the nights | Recovers known differences, also when the kinds of day overlap; finds none where there is none |
+| Active minutes | A minute counts once; weeks with too few days are left out |
 | Intervals | Cover the true value at roughly the stated rate in simulation |
 | Modes | Demo rejects uploads at the API level; a wrong configuration starts the demo |
 
@@ -311,3 +338,5 @@ The person in the demo has a full year of data and a less regular heart rate: it
 11. Ostchega Y et al. (2011). Resting pulse rate reference data for children, adolescents, and adults: United States, 1999-2008. *National Health Statistics Reports* 41. Abstract only.
 12. Paluch AE et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. *Lancet Public Health*. doi:10.1016/S2468-2667(21)00302-9. Abstract only.
 13. Windred DP et al. (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*. doi:10.1093/sleep/zsad253. Tables 1 and 2 checked in the full text.
+14. Tudor-Locke C et al. (2018). How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults: a narrative review. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2017-097628. Abstract only.
+15. Bull FC et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2020-102955. Checked in the full text.

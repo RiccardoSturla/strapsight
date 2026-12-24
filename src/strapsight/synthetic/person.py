@@ -42,6 +42,12 @@ class Person:
     """Beats per minute added while awake. Above zero, the day is no longer a pure wave."""
     commute_hours: tuple[float, ...] = ()
     """When a half-hour walk to or from work begins, on workdays."""
+    commute_steps: tuple[int, int] = (5, 110)
+    """Range of the steps in a minute of those walks."""
+    workout_effect: float = 0.0
+    """Beats per minute added to the night after a workout."""
+    late_effect: float = 0.0
+    """Beats per minute added to a night that starts an hour later than the average workday."""
     walking_share: float = 0.2
     """Share of the minutes between 7:00 and 23:00 with some steps, walks to work left out."""
     heart_rate_interval: int = 1
@@ -69,7 +75,10 @@ DEMO_PERSON = Person(
     heart_rate_amplitude=4.0,
     awake_heart_rate=14.0,
     commute_hours=(8.0, 17.75),
-    walking_share=0.1,
+    commute_steps=(80, 115),
+    workout_effect=2.5,
+    late_effect=1.5,
+    walking_share=0.07,
 )
 """The invented person of the demo. As in real life, heart rate jumps after waking up."""
 

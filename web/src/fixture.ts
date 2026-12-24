@@ -141,6 +141,31 @@ export function makeReport(change: Partial<Report> = {}): Report {
       days: 20,
       trend: days.map((day) => ({ date: date(day), value: day < 14 ? null : -2 - day / 50 })),
     },
+    active_week: {
+      status: "ok",
+      value: 170,
+      workout: 30,
+      usual: 140,
+      reached: 1,
+      known_weeks: 2,
+      recommended: 150,
+      recommended_most: 300,
+      weeks: [
+        { date: date(6), value: 110 },
+        { date: date(13), value: null },
+        { date: date(20), value: 170 },
+      ],
+    },
+    night_effects: {
+      status: "ok",
+      effects: [
+        { cause: "workout", difference: { value: 2.4, low: 1.9, high: 2.9 }, nights: 40 },
+        { cause: "late", difference: { value: -1.2, low: -1.6, high: -0.7 }, nights: 12 },
+        { cause: "steps", difference: { value: 0.1, low: -0.4, high: 0.6 }, nights: 30 },
+      ],
+      nights: 120,
+      many_steps: 10_387,
+    },
     recap: {
       days: 21,
       heart_beats: 1_900_000,

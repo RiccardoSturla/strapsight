@@ -1,4 +1,4 @@
-import type { Chronotype, Regularity, Rhythm, SleepDebt, SocialJetLag } from "../types";
+import type { ActiveWeek, Chronotype, Regularity, Rhythm, SleepDebt, SocialJetLag } from "../types";
 import { Facts } from "./Explain";
 
 export const RegularityFacts = ({ result }: { result: Regularity }) => (
@@ -25,6 +25,14 @@ export const ChronotypeFacts = ({ result }: { result: Chronotype }) => (
     basis={`${result.nights} nights before free days, trips left out.`}
     limits="Whether an alarm clock woke you, or how old you are: young adults tend to be later. The study asked people in the United States about one weekend night each. The birds are our names for its groups."
     source="Fischer et al., 2017"
+  />
+);
+
+export const ActivityFacts = ({ result }: { result: ActiveWeek }) => (
+  <Facts
+    basis={`${result.known_weeks} weeks with at least 5 complete days. A minute is active during a workout, or with 100 steps or more. Trips are included.`}
+    limits="Effort without steps outside a recorded workout, such as cycling to work. Every workout minute counts as moderate, also the hard ones, which the recommendation counts double."
+    source="Tudor-Locke et al., 2018; Bull et al., 2020"
   />
 );
 

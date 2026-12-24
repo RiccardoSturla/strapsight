@@ -54,3 +54,20 @@ it("says what is missing", () => {
   expect(document.body.textContent).toContain("recorded no heart rate in this night");
   expect(document.body.textContent).toContain("3 of 14 nights needed");
 });
+
+it("gives a direction only to clear differences", () => {
+  show();
+  const text = document.body.textContent;
+  expect(text).toContain("After a day with a workout2.4 bpm faster40 nights");
+  expect(text).toContain(
+    "later than usual1.2 bpm calmer12 nights, between \u22121.6 and \u22120.7",
+  );
+  expect(text).toContain(
+    "at least 10,387 stepsNo clear effect30 nights, between \u22120.4 and +0.6",
+  );
+});
+
+it("says why nothing can be compared", () => {
+  show(null, { night_effects: { status: "not_calculable", reason: "too few nights" } });
+  expect(document.body.textContent).toContain("Found too few nights.");
+});

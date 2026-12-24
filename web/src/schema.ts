@@ -60,6 +60,33 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActiveWeekOut
+         * @description Minutes of workouts and brisk walking in the last 7 days, and in the weeks before.
+         */
+        ActiveWeekOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Value */
+            value: number;
+            /** Workout */
+            workout: number;
+            /** Usual */
+            usual: number;
+            /** Reached */
+            reached: number;
+            /** Known Weeks */
+            known_weeks: number;
+            /** Recommended */
+            recommended: number;
+            /** Recommended Most */
+            recommended_most: number;
+            /** Weeks */
+            weeks: components["schemas"]["TrendPoint"][];
+        };
+        /**
          * BodyAgeOut
          * @description Calendar age plus the years of three habits. `age` is null until the user gives it.
          */
@@ -163,6 +190,20 @@ export interface components {
             problem: string;
         };
         /**
+         * EffectOut
+         * @description How many beats more the nights after one kind of day have.
+         */
+        EffectOut: {
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "workout" | "late" | "steps";
+            difference: components["schemas"]["IntervalOut"];
+            /** Nights */
+            nights: number;
+        };
+        /**
          * IntervalOut
          * @description A value with its 95% interval.
          */
@@ -188,6 +229,23 @@ export interface components {
             midpoint: number;
             /** Free */
             free: boolean;
+        };
+        /**
+         * NightEffectsOut
+         * @description A comparison between the nights of one person, with every kind of day at once.
+         */
+        NightEffectsOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Effects */
+            effects: components["schemas"]["EffectOut"][];
+            /** Nights */
+            nights: number;
+            /** Many Steps */
+            many_steps: number | null;
         };
         /**
          * NightOut
@@ -406,6 +464,10 @@ export interface components {
             rhythm_with_workouts: components["schemas"]["RhythmOut"] | components["schemas"]["NotCalculableOut"];
             /** Body Age */
             body_age: components["schemas"]["BodyAgeOut"] | components["schemas"]["NotCalculableOut"];
+            /** Active Week */
+            active_week: components["schemas"]["ActiveWeekOut"] | components["schemas"]["NotCalculableOut"];
+            /** Night Effects */
+            night_effects: components["schemas"]["NightEffectsOut"] | components["schemas"]["NotCalculableOut"];
             recap: components["schemas"]["RecapOut"];
         };
         /**
