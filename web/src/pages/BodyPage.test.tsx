@@ -1,0 +1,47 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import { makeReport } from "../fixture";
+import type { BodyAge } from "../types";
+import { BodyPage } from "./BodyPage";
+
+const onAge = vi.fn();
+function show(change: Partial<BodyAge> = {}) {
+  const body = makeReport().body_age;
+  if (body.status !== "ok") throw new Error();
+  render(<BodyPage report={makeReport({ body_age: { ...body, ...change } })} onAge={onAge} />);
+  return screen.getByRole("heading", { level: 1 }).textContent;
+}
+
+it("gives the age with its range and its parts", () => {
+  expect(show()).toBe("2.4 years younger than your calendar says");
+  const text = document.body.textContent;
+  expect(text).toContain("31.6");
+  expect(text).toContain("Between 29.8 and 33.5. Your calendar says 34.");
+  expect(text).toContain("Resting heart rate−0.9 years62 bpm, typical 72 bpm");
+  expect(text).toContain("Steps−1.1 years9,000 a day, typical 6,800 a day");
+  expect(text).toContain("Your heart through the day");
+  expect(screen.queryByRole("button", { name: "Add your age" })).toBeNull();
+});
+
+it.each([
+  [{ value: 1.5, low: 0.2, high: 3 }, "1.5 years older than your calendar says"],
+  [{ value: -0.9, low: -3, high: 1.2 }, "About as old as your calendar says"],
+])("claims a side only if the whole range is on it", (difference, title) => {
+  expect(show({ difference })).toBe(title);
+});
+
+it("gives only the difference without an age, and asks for it", async () => {
+  show({ age: null, body_age: null });
+  expect(document.body.textContent).toContain("−2.4");
+  expect(document.body.textContent).toContain("Between −4.2 and −0.5 years, compared with");
+  await userEvent.click(screen.getByRole("button", { name: "Add your age" }));
+  expect(onAge).toHaveBeenCalledOnce();
+});
+
+it("says why there is no result", () => {
+  const reason = "3 of 14 days with steps needed";
+  const report = makeReport({ body_age: { status: "not_calculable", reason } });
+  render(<BodyPage report={report} onAge={onAge} />);
+  expect(document.body.textContent).toContain(reason);
+});

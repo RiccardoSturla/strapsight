@@ -18,6 +18,13 @@ export function duration(hours: number): string {
   return minutes % 60 ? `${whole} h ${two(minutes % 60)} min` : `${whole} h`;
 }
 
+/** Years with their sign, such as "−1.3". */
+export function years(value: number, digits = 1): string {
+  const amount = Math.abs(value).toFixed(digits);
+  if (Number(amount) === 0) return amount;
+  return `${value < 0 ? "−" : "+"}${amount}`;
+}
+
 /** A difference in words, such as "20 min later". */
 export function signed(hours: number, positive: string, negative: string): string {
   if (Math.round(hours * 60) === 0) return "0 min";

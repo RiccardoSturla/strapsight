@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Backend } from "./backend";
+import { BodyPage } from "./pages/BodyPage";
 import { type Export, ExportPage } from "./pages/ExportPage";
 import { HeartPage } from "./pages/HeartPage";
 import { MethodsPage } from "./pages/MethodsPage";
@@ -11,8 +12,8 @@ import { SettingsDialog } from "./SettingsDialog";
 import type { Config, NotCalculable, Report, Settings } from "./types";
 
 /** On a phone the main pages are at the bottom of the screen, within reach of the thumb. */
-const MAIN = { year: "Year", sleep: "Sleep", heart: "Heart rate", recap: "Recap" };
-const OTHER = { quality: "Data quality", methods: "Methods" };
+const MAIN = { year: "Year", sleep: "Sleep", body: "Body", recap: "Recap" };
+const OTHER = { heart: "Heart rate", quality: "Data quality", methods: "Methods" };
 const PAGES = { ...MAIN, export: "Your export", ...OTHER };
 type Page = keyof typeof PAGES;
 
@@ -22,6 +23,7 @@ const DEFAULTS: Settings = {
   sleep_target: 8,
   first_day: null,
   last_day: null,
+  age: null,
   home_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
@@ -45,6 +47,10 @@ export function App({ backend }: { backend: Backend }) {
   const [starting, setStarting] = useState(backend.inBrowser);
   const [editing, setEditing] = useState(false);
   const latest = useRef(0);
+  // Every page has its own sky
+  useEffect(() => {
+    document.body.dataset.page = page;
+  }, [page]);
 
   const load = useCallback(
     async (settings: Settings, source: Export | null) => {
@@ -154,6 +160,7 @@ export function App({ backend }: { backend: Backend }) {
             {page === "year" && <YearPage report={view.report} free={settings} />}
             {page === "sleep" && <SleepPage report={view.report} free={settings} />}
             {page === "heart" && <HeartPage report={view.report} />}
+            {page === "body" && <BodyPage report={view.report} onAge={() => setEditing(true)} />}
             {page === "recap" && <RecapPage report={view.report} />}
             {page === "quality" && <QualityPage report={view.report} />}
           </>

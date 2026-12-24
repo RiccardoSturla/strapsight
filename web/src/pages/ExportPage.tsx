@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { FreeDays, HomeZone } from "../SettingsDialog";
+import { Age, FreeDays, HomeZone } from "../SettingsDialog";
 import type { Config, Settings } from "../types";
 
 export interface Export {
@@ -77,6 +77,7 @@ function PrivatePage({ config, inBrowser, settings, open, onOpen }: Props) {
             value={draft.free_weekdays}
             onChange={(days) => setDraft({ ...draft, free_weekdays: days })}
           />
+          <Age value={draft.age ?? null} onChange={(age) => setDraft({ ...draft, age })} />
           <div className="actions">
             <button type="submit" className="primary" disabled={busy || tooLarge}>
               {busy ? "Reading your export…" : "Analyse the export"}

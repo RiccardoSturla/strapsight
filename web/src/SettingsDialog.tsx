@@ -28,6 +28,23 @@ export function FreeDays(props: { value: number[]; onChange: (value: number[]) =
   );
 }
 
+export function Age(props: { value: number | null; onChange: (value: number | null) => void }) {
+  return (
+    <label className="field">
+      Your age, optional
+      <input
+        type="number"
+        inputMode="numeric"
+        min={18}
+        max={100}
+        value={props.value ?? ""}
+        onChange={(event) => props.onChange(event.target.valueAsNumber || null)}
+      />
+      <span className="hint">Only for the body age. It is not stored.</span>
+    </label>
+  );
+}
+
 export function HomeZone(props: { value: string; onChange: (value: string) => void }) {
   const zones = new Set([props.value, ...Intl.supportedValuesOf("timeZone")]);
   return (
@@ -130,6 +147,8 @@ export function SettingsDialog({ settings, withHomeZone, onSave, onClose }: Prop
             ))}
           </select>
         </label>
+
+        <Age value={draft.age ?? null} onChange={(age) => change({ age })} />
 
         <fieldset>
           <legend>Period to analyse</legend>

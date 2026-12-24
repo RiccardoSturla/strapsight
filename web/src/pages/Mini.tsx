@@ -1,3 +1,5 @@
+import type { Interval } from "../types";
+
 /** Small pictures for the tiles. The chapters have the full charts, so these have no labels. */
 const [WIDTH, HEIGHT] = [150, 44];
 
@@ -27,15 +29,16 @@ export function MiniLine({ values }: { values: (number | null)[] }) {
   );
 }
 
-export function MiniShift({ from, to }: { from: number; to: number }) {
-  const middle = (from + to) / 2;
-  const reach = Math.max(2, Math.abs(to - from));
-  const x = (hour: number) => WIDTH / 2 + ((hour - middle) / reach) * (WIDTH - 40);
+export function MiniAge({ difference }: { difference: Interval }) {
+  const { value, low, high } = difference;
+  const reach = Math.max(3, -low, high);
+  const x = (years: number) => WIDTH / 2 + (years / reach) * (WIDTH / 2 - 9);
   return (
     <Picture>
-      <line className="shift" x1={x(from)} x2={x(to)} y1={22} y2={22} />
-      <circle className="work" cx={x(from)} cy={22} r={8} />
-      <path className="free" d={`M${x(to)} 12l10 10-10 10-10-10z`} />
+      <rect className="track" x={2} width={WIDTH - 4} y={20} height={6} rx={3} />
+      <rect className="spread" x={x(low)} width={x(high) - x(low)} y={16} height={14} rx={7} />
+      <line className="average" x1={x(0)} x2={x(0)} y1={10} y2={36} />
+      <circle className="work" cx={x(value)} cy={23} r={7} />
     </Picture>
   );
 }
