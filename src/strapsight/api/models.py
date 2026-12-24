@@ -7,9 +7,11 @@ from zoneinfo import ZoneInfo, available_timezones
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from strapsight.metrics.activity import RECOMMENDED, ActiveWeek
 from strapsight.metrics.body_age import BodyAge, Part
 from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chronotype
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
+from strapsight.metrics.night_effects import Cause, NightEffects
 from strapsight.metrics.regularity import SleepRegularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt
 from strapsight.metrics.sleeping_heart_rate import BIN_MINUTES, NightDetails, UsualHeartRate
@@ -299,6 +301,37 @@ class BodyAgeOut(BaseModel):
     trend: list[TrendPoint]
 
 
+class ActiveWeekOut(BaseModel):
+    """Minutes of workouts and brisk walking in the last 7 days, and in the weeks before."""
+
+    status: Literal["ok"] = "ok"
+    value: float
+    workout: float
+    usual: float
+    reached: int
+    known_weeks: int
+    recommended: float
+    recommended_most: float
+    weeks: list[TrendPoint]
+
+
+class EffectOut(BaseModel):
+    """How many beats more the nights after one kind of day have."""
+
+    cause: Cause
+    difference: IntervalOut
+    nights: int
+
+
+class NightEffectsOut(BaseModel):
+    """A comparison between the nights of one person, with every kind of day at once."""
+
+    status: Literal["ok"] = "ok"
+    effects: list[EffectOut]
+    nights: int
+    many_steps: float | None
+
+
 class RecapOut(BaseModel):
     """What the strap counted, and the nights that stand out by date of waking up."""
 
@@ -328,6 +361,8 @@ class ReportOut(BaseModel):
     rhythm: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
     rhythm_with_workouts: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
     body_age: Annotated[BodyAgeOut | NotCalculableOut, Field(discriminator="status")]
+    active_week: Annotated[ActiveWeekOut | NotCalculableOut, Field(discriminator="status")]
+    night_effects: Annotated[NightEffectsOut | NotCalculableOut, Field(discriminator="status")]
     recap: RecapOut
 
 
@@ -351,6 +386,8 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         rhythm=_rhythm(report.rhythm),
         rhythm_with_workouts=_rhythm(report.rhythm_with_workouts),
         body_age=_body_age(report.body_age),
+        active_week=_active_week(report.active_week),
+        night_effects=_night_effects(report.night_effects),
         recap=RecapOut(**vars(report.recap)),
     )
 
@@ -473,6 +510,38 @@ def _body_age(result: BodyAge | NotCalculable) -> BodyAgeOut | NotCalculableOut:
         regularity=_part(result.regularity),
         days=result.days,
         trend=_trend(result.trend),
+    )
+
+
+def _active_week(result: ActiveWeek | NotCalculable) -> ActiveWeekOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return ActiveWeekOut(
+        value=result.value,
+        workout=result.workout,
+        usual=result.usual,
+        reached=result.reached,
+        known_weeks=result.known_weeks,
+        recommended=RECOMMENDED[0],
+        recommended_most=RECOMMENDED[1],
+        weeks=_trend(result.weeks),
+    )
+
+
+def _night_effects(result: NightEffects | NotCalculable) -> NightEffectsOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    return NightEffectsOut(
+        effects=[
+            EffectOut(
+                cause=effect.cause,
+                difference=IntervalOut(value=effect.value, low=effect.low, high=effect.high),
+                nights=effect.nights,
+            )
+            for effect in result.effects
+        ],
+        nights=result.nights,
+        many_steps=result.many_steps,
     )
 
 

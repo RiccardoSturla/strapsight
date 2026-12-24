@@ -6,9 +6,11 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from strapsight.metrics.activity import ActiveWeek, active_week
 from strapsight.metrics.body_age import BodyAge, body_age
 from strapsight.metrics.chronotype import Chronotype, chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
+from strapsight.metrics.night_effects import NightEffects, night_effects
 from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
 from strapsight.metrics.sleep_debt import DEFAULT_TARGET_HOURS, SleepDebt, sleep_debt
 from strapsight.metrics.sleeping_heart_rate import NightDetails, night_details
@@ -51,6 +53,8 @@ class Report:
     rhythm: HeartRateRhythm | NotCalculable
     rhythm_with_workouts: HeartRateRhythm | NotCalculable
     body_age: BodyAge | NotCalculable
+    active_week: ActiveWeek | NotCalculable
+    night_effects: NightEffects | NotCalculable
     recap: Recap
 
 
@@ -83,10 +87,11 @@ def make_report(
         }
     )
     regularity = sleep_regularity(timeline)
+    details = night_details(timeline)
     return Report(
         quality=assess_quality(timeline),
         nights=nights,
-        details=night_details(timeline),
+        details=details,
         average_night=(nights["end"] - nights["start"]).mean() / pd.Timedelta(hours=1),
         regularity=regularity,
         social_jet_lag=social_jet_lag(timeline, chosen.free_days),
@@ -95,5 +100,7 @@ def make_report(
         rhythm=heart_rate_rhythm(timeline),
         rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
         body_age=body_age(timeline, regularity, chosen.age),
+        active_week=active_week(timeline),
+        night_effects=night_effects(timeline, details.summary["heart_rate"]),
         recap=make_recap(timeline),
     )
