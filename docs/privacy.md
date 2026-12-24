@@ -7,7 +7,8 @@ A Zepp export holds months of health data: when you sleep, when you are away fro
 2. The browser sends both to Strapsight, which runs on the same computer.
 3. Strapsight opens the ZIP in memory and reads five tables: `SLEEP`, `SLEEP_MINUTE`, `HEARTRATE_AUTO`, `ACTIVITY_MINUTE` and `SPORT`. `USER`, which holds your name and birthday, is never opened.
 4. It sends the report back, then releases the file and the password.
-5. When you change a setting, the browser sends the file again, because nothing was kept.
+5. Your age is asked only for the body age, and only if you want it. It is treated like the other settings: never logged or stored.
+6. When you change a setting, the browser sends the file again, because nothing was kept.
 
 In the version that runs inside the browser there is no second step: Python works in the page, so the file is not sent to any server. The website only delivers the app.
 

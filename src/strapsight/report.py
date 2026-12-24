@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from strapsight.metrics.body_age import BodyAge, body_age
 from strapsight.metrics.chronotype import Chronotype, chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm, heart_rate_rhythm
 from strapsight.metrics.regularity import SleepRegularity, sleep_regularity
@@ -27,6 +28,8 @@ class Preferences:
     first_day: date | None = None
     """Start of the period to analyse. The whole recording if missing."""
     last_day: date | None = None
+    age: int | None = None
+    """Asked, because the export has it only in the file that is never opened."""
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,7 @@ class Report:
     sleep_debt: SleepDebt | NotCalculable
     rhythm: HeartRateRhythm | NotCalculable
     rhythm_with_workouts: HeartRateRhythm | NotCalculable
+    body_age: BodyAge | NotCalculable
     recap: Recap
 
 
@@ -75,15 +79,17 @@ def make_report(
             "away": timeline.nights["away"],
         }
     )
+    regularity = sleep_regularity(timeline)
     return Report(
         quality=assess_quality(timeline),
         nights=nights,
         average_night=(nights["end"] - nights["start"]).mean() / pd.Timedelta(hours=1),
-        regularity=sleep_regularity(timeline),
+        regularity=regularity,
         social_jet_lag=social_jet_lag(timeline, chosen.free_days),
         chronotype=chronotype(timeline, chosen.free_days),
         sleep_debt=sleep_debt(timeline, chosen.sleep_target),
         rhythm=heart_rate_rhythm(timeline),
         rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
+        body_age=body_age(timeline, regularity, chosen.age),
         recap=make_recap(timeline),
     )

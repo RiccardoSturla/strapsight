@@ -107,10 +107,19 @@ def test_demo_report_has_every_metric(demo: TestClient) -> None:
 def test_upload_gives_the_same_report_as_the_demo(
     demo: TestClient, private: TestClient, archive: bytes
 ) -> None:
-    uploaded = send(private, archive, password=PASSWORD)
+    uploaded = send(private, archive, SETTINGS | {"age": 34}, password=PASSWORD)
 
     assert uploaded.status_code == 200
     assert strict_json(uploaded.text) == demo.post("/api/demo", json={}).json()
+
+
+def test_age_is_used_only_if_given(private: TestClient, archive: bytes) -> None:
+    without = send(private, archive, password=PASSWORD).json()["body_age"]
+    with_age = send(private, archive, SETTINGS | {"age": 50}, password=PASSWORD).json()["body_age"]
+
+    assert (without["age"], without["body_age"]) == (None, None)
+    assert without["difference"] == with_age["difference"]
+    assert with_age["body_age"]["value"] == pytest.approx(50 + with_age["difference"]["value"])
 
 
 def test_preferences_change_the_report(demo: TestClient) -> None:
@@ -167,6 +176,7 @@ def test_file_that_is_not_an_export_is_explained(private: TestClient) -> None:
         ({"home_zone": "../secret"}, "home_zone"),
         ({"sleep_target": 99.25}, "sleep_target"),
         ({"free_weekdays": [99]}, "free_weekdays"),
+        ({"age": 199}, "age"),
         ({"holidays": [{"first": "2025-02-02", "last": "2025-01-01"}]}, "holidays"),
     ],
 )

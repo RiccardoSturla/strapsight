@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from strapsight.metrics.body_age import BodyAge, Part
 from strapsight.metrics.chronotype import FIRST_QUARTER, LAST_QUARTER, Bird, Chronotype
 from strapsight.metrics.heart_rate_rhythm import Estimate, HeartRateRhythm
 from strapsight.metrics.regularity import SleepRegularity
@@ -44,6 +45,7 @@ class PreferencesIn(BaseModel):
     sleep_target: float = Field(default=DEFAULT_TARGET_HOURS, ge=4, le=12)
     first_day: date | None = None
     last_day: date | None = None
+    age: int | None = Field(default=None, ge=18, le=100)
 
     @model_validator(mode="after")
     def _in_order(self) -> Self:
@@ -59,6 +61,7 @@ class PreferencesIn(BaseModel):
             sleep_target=self.sleep_target,
             first_day=self.first_day,
             last_day=self.last_day,
+            age=self.age,
         )
 
 
@@ -244,6 +247,28 @@ class NightOut(BaseModel):
     away: bool
 
 
+class PartOut(BaseModel):
+    """One habit, its typical value and the years it adds."""
+
+    value: float
+    typical: float
+    years: IntervalOut
+
+
+class BodyAgeOut(BaseModel):
+    """Calendar age plus the years of three habits. `age` is null until the user gives it."""
+
+    status: Literal["ok"] = "ok"
+    age: int | None
+    body_age: IntervalOut | None
+    difference: IntervalOut
+    heart_rate: PartOut
+    steps: PartOut
+    regularity: PartOut
+    days: int
+    trend: list[TrendPoint]
+
+
 class RecapOut(BaseModel):
     """What the strap counted, and the nights that stand out by date of waking up."""
 
@@ -269,6 +294,7 @@ class ReportOut(BaseModel):
     sleep_debt: Annotated[SleepDebtOut | NotCalculableOut, Field(discriminator="status")]
     rhythm: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
     rhythm_with_workouts: Annotated[RhythmOut | NotCalculableOut, Field(discriminator="status")]
+    body_age: Annotated[BodyAgeOut | NotCalculableOut, Field(discriminator="status")]
     recap: RecapOut
 
 
@@ -289,6 +315,7 @@ def to_json(report: Report | NotCalculable) -> ReportOut | NotCalculableOut:
         sleep_debt=_sleep_debt(report.sleep_debt),
         rhythm=_rhythm(report.rhythm),
         rhythm_with_workouts=_rhythm(report.rhythm_with_workouts),
+        body_age=_body_age(report.body_age),
         recap=RecapOut(**vars(report.recap)),
     )
 
@@ -365,6 +392,32 @@ def _rhythm(result: HeartRateRhythm | NotCalculable) -> RhythmOut | NotCalculabl
         days=result.days,
         curve=[CurvePoint(**row) for row in _rows(result.curve, "hour")],
     )
+
+
+def _body_age(result: BodyAge | NotCalculable) -> BodyAgeOut | NotCalculableOut:
+    if isinstance(result, NotCalculable):
+        return NotCalculableOut(reason=result.reason)
+    difference = IntervalOut(value=result.difference, low=result.low, high=result.high)
+    age, body = result.age, None
+    if age is not None:
+        body = IntervalOut(
+            value=age + result.difference, low=age + result.low, high=age + result.high
+        )
+    return BodyAgeOut(
+        age=age,
+        body_age=body,
+        difference=difference,
+        heart_rate=_part(result.heart_rate),
+        steps=_part(result.steps),
+        regularity=_part(result.regularity),
+        days=result.days,
+        trend=_trend(result.trend),
+    )
+
+
+def _part(part: Part) -> PartOut:
+    years = IntervalOut(value=part.years, low=part.low, high=part.high)
+    return PartOut(value=part.value, typical=part.typical, years=years)
 
 
 def _interval(estimate: Estimate) -> IntervalOut:
