@@ -1,5 +1,6 @@
 import type { Answer, Backend } from "./backend";
 import workerUrl from "./engine.worker.ts?worker&url";
+import type { Preferences } from "./types";
 
 export interface Question {
   id: number;
@@ -85,12 +86,27 @@ async function analysis(question: Omit<Question, "id" | "engine">): Promise<Answ
   return answer;
 }
 
+/** The demo written by the build, or null if it was made with other settings. */
+async function storedDemo(preferences: Preferences): Promise<Answer | null> {
+  try {
+    const response = await fetch(new URL("engine/demo.json", document.baseURI));
+    const stored: { preferences: Preferences; report: Answer } = await response.json();
+    const keys = Object.keys(stored.preferences) as (keyof Preferences)[];
+    const same = (key: keyof Preferences) =>
+      JSON.stringify(stored.preferences[key]) === JSON.stringify(preferences[key]);
+    return keys.every(same) ? stored.report : null;
+  } catch {
+    return null; // Python can still make it
+  }
+}
+
 /** Python in the browser: the export never leaves the device. */
 export const browser: Backend = {
   inBrowser: true,
   config: async () => ({ mode: "private", max_upload_bytes: 50 * 2 ** 20 }),
   ready: () => ask({}),
-  demo: ({ home_zone: _, ...preferences }) => analysis({ settings: JSON.stringify(preferences) }),
+  demo: async ({ home_zone: _, ...preferences }) =>
+    (await storedDemo(preferences)) ?? analysis({ settings: JSON.stringify(preferences) }),
   analyse: async (settings, { file, password }) =>
     analysis({
       settings: JSON.stringify(settings),

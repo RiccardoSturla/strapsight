@@ -128,6 +128,14 @@ try {
   await page.reload();
   await page.getByRole("tab", { name: /Sleep regularity/ }).waitFor();
   assert.match(await page.locator(".notice").innerText(), /invented person/);
+  const reports = () => page.evaluate(() => window.answers.filter((text) => text !== "ready"));
+  assert.deepEqual(await reports(), [], "the demo does not wait for Python");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Sleep target").selectOption("7");
+  await page.getByRole("button", { name: "Update the report" }).click();
+  await page.waitForFunction(() => window.answers.some((text) => text !== "ready"));
+  assert.equal(JSON.parse((await reports())[0]).sleep_debt.target, 7, "other settings do");
+  console.log("The demo opens at once, and follows the settings.");
   console.log("The app can be installed, and opens without a connection.");
 } finally {
   await context.close();

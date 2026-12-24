@@ -15,6 +15,9 @@ from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from strapsight.api.browser import answer
+from strapsight.api.models import PreferencesIn
+
 WEB = Path(__file__).parents[1]
 ROOT = WEB.parent
 PYODIDE = WEB / "node_modules" / "pyodide"
@@ -83,6 +86,13 @@ def python_code() -> None:
             target.write(path, path.relative_to(ROOT / "src"))
 
 
+def demo_report() -> None:
+    """Store the demo with the usual settings: inventing a year of data on a phone is slow."""
+    preferences = PreferencesIn().model_dump_json()
+    report = answer(preferences)
+    (ENGINE / "demo.json").write_text(f'{{"preferences":{preferences},"report":{report}}}', "utf-8")
+
+
 def offline_copy() -> None:
     """Add the manifest and icons, then tell the service worker which files to keep."""
     source = Path(__file__).parent
@@ -110,6 +120,7 @@ if __name__ == "__main__":
     ENGINE.mkdir(parents=True)
     compiled_libraries()
     python_code()
+    demo_report()
     offline_copy()
     size = sum(file.stat().st_size for file in DIST.rglob("*") if file.is_file())
     print(f"{DIST.name}: {size / 1e6:.0f} MB")
