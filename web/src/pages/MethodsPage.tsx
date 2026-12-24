@@ -40,10 +40,10 @@ const METHODS: Method[] = [
   {
     name: "Workouts",
     formula: "usual range = 10th to 90th percentile of your workouts of the same type",
-    text: "The average heart rate of a workout is compared only with your own workouts of the same type. The export gives each sport a number without a name, so the app shows the number. The fall of heart rate is the highest of the last two minutes minus the value 2 minutes after the end. Studies measure it after a maximal test in a laboratory, and a wrist sensor sees it late, so here it is a fact about one workout and not a sign of fitness.",
+    text: "The average heart rate of a workout is compared only with your own workouts of the same type. The export gives each sport a number. The names come from the documentation of Zepp, and for the smallest numbers from other programs that read the same data. The fall of heart rate is the highest of the last two minutes minus the value 2 minutes after the end. Studies measure it after a maximal test in a laboratory, and a wrist sensor sees it late, so here it is a fact about one workout and not a sign of fitness.",
     needs:
       "10 workouts of one type, of at least 10 minutes and with heart rate for half of the time.",
-    sources: [16, 17],
+    sources: [16, 17, 18],
   },
   {
     name: "Active minutes",
@@ -151,6 +151,10 @@ const SOURCES: [string, string][] = [
   [
     "Bretonneau et al., 2024. Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor. International Journal of Sports Physiology and Performance.",
     "https://doi.org/10.1123/ijspp.2023-0120",
+  ],
+  [
+    "Zepp Health. Workout Extension, appendix: workout type values. Zepp OS developers documentation.",
+    "https://docs.zepp.com/docs/guides/workout-extension/quick-start/",
   ],
 ];
 

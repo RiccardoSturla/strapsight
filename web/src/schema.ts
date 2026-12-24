@@ -649,7 +649,7 @@ export interface components {
         };
         /**
          * WorkoutOut
-         * @description One recorded workout. The type is a number without a name in the export.
+         * @description One recorded workout. The type is the number in the export.
          */
         WorkoutOut: {
             /**

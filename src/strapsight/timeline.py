@@ -66,7 +66,7 @@ class Timeline:
     )
     """One row per recorded workout, in order: `start` and `end` in UTC, and `type`.
 
-    The type is a number whose meaning is not in the export.
+    The type is a number. The export does not say which sport it is.
     """
 
     def away_minutes(self) -> pd.Series[bool]:

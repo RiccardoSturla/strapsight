@@ -170,7 +170,7 @@ export function makeReport(change: Partial<Report> = {}): Report {
       status: "ok",
       workouts: [0, 7, 14, 16, 18].map((day) => ({
         start: `${date(day)}T18:30:00`,
-        type: day === 16 ? 9 : 4,
+        type: day === 16 ? 16 : 52,
         minutes: day === 18 ? 6 : 30,
         heart_rate: day === 7 ? null : 120 + day,
         peak: day === 7 ? null : 150 + day,
@@ -179,10 +179,10 @@ export function makeReport(change: Partial<Report> = {}): Report {
           day === 7 ? null : 90 + minute,
         ),
       })),
-      usual: [{ type: 4, low: 110, high: 130, minutes: 30, workouts: 12 }],
+      usual: [{ type: 52, low: 110, high: 130, minutes: 30, workouts: 12 }],
       types: [
-        { type: 4, workouts: 4, hours: 1.6 },
-        { type: 9, workouts: 1, hours: 0.5 },
+        { type: 52, workouts: 4, hours: 1.6 },
+        { type: 16, workouts: 1, hours: 0.5 },
       ],
       habit: { status: "ok", weeks: 3, weeks_with: 3, usual: 1, longest_run: 3 },
       lead: 5,

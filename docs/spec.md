@@ -232,7 +232,7 @@ Each workout as it was recorded, next to the other ones of the same type.
 
 - **Values of a workout:** length, mean and highest minute of heart rate, missing if half of it has no heart rate. The curve goes from 5 minutes before to 10 after.
 - **Usual range:** from the 10th to the 90th percentile of the mean heart rate, for each type with 10 workouts† of at least 10 minutes†. Trips are included.
-- **Type:** the export has a number and not a name, and no source for the names was found. The number is shown as it is.
+- **Type:** the export has a number and not a name. From 50 on, the numbers are the ones in the documentation of Zepp [18]; the owner of the export examined recognised five of them, and remembered another sport for two, so a name can be wrong. Below 50 they differ from it, so only the ones used by two other programs are named: [zepp-fit-extractor](https://github.com/H3llK33p3r/zepp-fit-extractor) and [Mi-Fit-and-Zepp-workout-exporter](https://github.com/rolandsz/Mi-Fit-and-Zepp-workout-exporter). 223, an activity detected without starting it, is known only from that owner. Any other number is shown as it is.
 - **Fall after the end:** the higher of the last two minutes, minus the value 2 minutes after the end. It is shown for each workout, without a range or a trend.
 - **Why no trend:** heart rate recovery is measured from the peak of a maximal test in a laboratory [16], and wrist sensors see the fall late [17]. In the real export examined, workouts of the same type differ by much more than any change over time, and one says nothing about the next.
 - **Habit:** workouts per week from Monday to Sunday, only in whole weeks: the median, the weeks with at least one and the longest run of them. Workouts that were not recorded are unknown, so these are minimums.
@@ -356,3 +356,4 @@ The person in the demo has a full year of data and a less regular heart rate: it
 15. Bull FC et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2020-102955. Checked in the full text.
 16. Cole CR et al. (1999). Heart-rate recovery immediately after exercise as a predictor of mortality. *New England Journal of Medicine*. doi:10.1056/NEJM199910283411804. Abstract only.
 17. Bretonneau Q et al. (2024). Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor (Polar Unite). *International Journal of Sports Physiology and Performance*. doi:10.1123/ijspp.2023-0120. Abstract only.
+18. Zepp Health. Workout Extension, appendix with the workout type values. *Zepp OS developers documentation*. https://docs.zepp.com/docs/guides/workout-extension/quick-start/. Checked on the page.
