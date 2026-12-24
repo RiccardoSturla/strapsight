@@ -246,13 +246,15 @@ describe("Python in the browser", () => {
       await open(withShelf(), false);
       await screen.findByRole("heading", { name: title });
       expect(kept).toBeNull();
-      expect(screen.getByRole("button", { name: "Close it" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("link", { name: "Your export" }));
+      expect(await screen.findByRole("button", { name: "Close it" })).toBeTruthy();
     });
 
     it("opens by itself the next time, with its settings and without the password", async () => {
       const view = await open(withShelf(), true);
       await screen.findByRole("heading", { name: title });
-      await screen.findByText(/saved on this device/);
+      await waitFor(() => expect(kept).not.toBeNull());
+      expect(document.querySelector(".notice")).toBeNull();
       expect(kept?.file.size).toBe("tables".length);
       expect(JSON.stringify(kept)).not.toContain("secret");
 
@@ -271,7 +273,7 @@ describe("Python in the browser", () => {
 
     it("is calculated again if another version of the app saved it", async () => {
       await open(withShelf(), true);
-      await screen.findByText(/saved on this device/);
+      await waitFor(() => expect(kept).not.toBeNull());
       cleanup();
       if (kept) kept = { ...kept, report: null };
       location.hash = "";
@@ -283,7 +285,8 @@ describe("Python in the browser", () => {
 
     it("is deleted on request", async () => {
       await open(withShelf(), true);
-      await userEvent.click(await screen.findByRole("link", { name: "Manage it" }));
+      await screen.findByRole("heading", { name: title });
+      await userEvent.click(screen.getByRole("link", { name: "Your export" }));
       await userEvent.click(await screen.findByRole("button", { name: /^Delete it/ }));
       expect(kept).toBeNull();
       await screen.findByRole("heading", { name: "Open your Zepp export" });
@@ -295,12 +298,14 @@ describe("Python in the browser", () => {
       const view = await open(withShelf({ write: refuse }), true);
       await screen.findByRole("heading", { name: title });
       expect((await screen.findByRole("alert")).textContent).toContain("could not save");
-      expect(screen.queryByText(/saved on this device/)).toBeNull();
+      await userEvent.click(screen.getByRole("link", { name: "Your export" }));
+      expect(screen.queryByText(/is saved on this device/)).toBeNull();
       view.unmount();
 
       location.hash = "";
       await open(withShelf({ remove: refuse }), true);
-      await userEvent.click(await screen.findByRole("link", { name: "Manage it" }));
+      await screen.findByRole("heading", { name: title });
+      await userEvent.click(screen.getByRole("link", { name: "Your export" }));
       await userEvent.click(await screen.findByRole("button", { name: /^Delete it/ }));
       expect((await screen.findByRole("alert")).textContent).toContain("could not delete");
       expect(screen.getByRole("button", { name: /^Delete it/ })).toBeTruthy();
@@ -354,7 +359,7 @@ describe("private mode", () => {
     expect((body.get("file") as File).name).toBe("export.zip");
     expect(body.get("password")).toBe("secret");
     expect(JSON.parse(String(body.get("settings"))).free_weekdays).toEqual([5, 6, 4]);
-    expect(screen.getByText(/It stays on this computer/)).toBeTruthy();
+    expect(screen.queryByText(/invented person/)).toBeNull();
   });
 
   it("sends the same file again when a setting changes, and forgets it when closed", async () => {
@@ -365,8 +370,9 @@ describe("private mode", () => {
     await waitFor(() => expect(requests).toHaveLength(2));
     expect((requests[1]?.body as FormData | undefined)?.get("password")).toBe("secret");
 
+    await open("Your export");
     await userEvent.click(await screen.findByRole("button", { name: "Close it" }));
-    expect(screen.queryByText(/It stays on this computer/)).toBeNull();
+    expect(screen.queryByText("Your export is open")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>(/ZIP password/).value).toBe("");
   });

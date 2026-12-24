@@ -107,10 +107,13 @@ try {
 
   const databases = () => page.evaluate(async () => (await indexedDB.databases()).length);
   assert.equal(await databases(), 0, "nothing is kept without asking");
+  await page.getByRole("link", { name: "Your export" }).click();
   await page.getByRole("button", { name: "Close it" }).click();
   await page.getByLabel("Keep it on this device").check();
   await send("invented");
-  await page.getByText("saved on this device").waitFor();
+  await page.getByRole("heading", { name: "Your nights move later on free days" }).waitFor();
+  await page.getByRole("link", { name: "Your export" }).click();
+  await page.getByRole("heading", { name: "Your export is saved on this device" }).waitFor();
   const kept = await page.evaluate(async () => {
     const wait = (request) =>
       new Promise((resolve) => {
@@ -148,12 +151,11 @@ try {
   host.closeAllConnections();
   await page.goto(home);
   await page.reload();
-  await page.getByText("saved on this device").waitFor();
   await page.getByRole("heading", { name: "Your nights move later on free days" }).waitFor();
   await page.waitForFunction(() => window.answers.some((text) => text !== "ready"));
   const again = await page.evaluate(() => window.answers.find((text) => text !== "ready"));
   same(JSON.parse(again), JSON.parse(answer));
-  await page.getByRole("link", { name: "Manage it" }).click();
+  await page.getByRole("link", { name: "Your export" }).click();
   await page.getByRole("button", { name: "Delete it from this device" }).click();
   await page.getByRole("heading", { name: "Open your Zepp export" }).waitFor();
   assert.equal(await databases(), 0, "nothing is left");

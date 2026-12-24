@@ -20,7 +20,7 @@ The version inside the browser can keep one export between visits. It does so on
 - **How to delete it:** "Delete it from this device" under "Your export", or by deleting the data of the site in the browser. The browser may also delete it when space runs low, so keep your ZIP.
 - **It is not encrypted by Strapsight.** A key stored next to the data would protect nothing. What protects it is the lock and the encryption of the device, so do not use it on a shared one.
 
-"Close it" at the top of the page, or closing the page itself, makes the browser forget an export that you did not choose to keep. Your ZIP stays where you saved it: Strapsight does not change or delete it.
+"Close it" under "Your export", or closing the page itself, makes the browser forget an export that you did not choose to keep. Your ZIP stays where you saved it: Strapsight does not change or delete it.
 
 ## What is guaranteed, and how it is checked
 
