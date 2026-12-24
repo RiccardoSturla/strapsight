@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from io import StringIO
+from itertools import accumulate
 from pathlib import Path
 from typing import BinaryIO
 
@@ -108,28 +109,32 @@ def _simulate_minutes(
 ) -> pd.DataFrame:
     """Return one row per minute label: what the person did and what the strap measured."""
     minutes = local_labels(person)
-    clock = minutes["time"].str.split(":", expand=True).astype(int)
-    hour = (clock[0] + clock[1] / 60).to_numpy()
+    label, labels = pd.factorize(minutes["time"])
+    hour = np.array([int(text[:2]) + int(text[3:]) / 60 for text in labels])[label]
     day = pd.factorize(minutes["date"])[0]
     days = day.max() + 1
 
-    minutes["stage"] = ""
-    minutes["sleep_label"] = pd.NaT
-    minutes["worn"] = True
+    # Arrays, because writing each night into a column checks the whole column every time
+    index = pd.DatetimeIndex(minutes.index)
+    stage = np.full(len(index), "", dtype=object)
+    sleep_label = np.full(len(index), np.datetime64("NaT", "ns"))
+    worn = np.ones(len(index), dtype=bool)
     for night in nights:
-        asleep = slice(night.start, night.end - timedelta(minutes=1))
+        asleep = index.slice_indexer(night.start, night.end - timedelta(minutes=1))
         if night.recorded:
-            count = len(minutes.loc[asleep])
-            minutes.loc[asleep, "stage"] = _night_stages(count, rng)
-            minutes.loc[asleep, "sleep_label"] = _sleep_labels(person, minutes.loc[asleep].index)
+            stage[asleep] = _night_stages(len(index[asleep]), rng)
+            sleep_label[asleep] = _sleep_labels(person, index[asleep])
         else:
-            minutes.loc[asleep, "worn"] = False
+            worn[asleep] = False
 
     nap = (rng.random(days) < NAP_SHARE)[day] & (hour >= 14) & (hour < 14 + NAP_MINUTES / 60)
-    minutes["nap"] = nap & (minutes["stage"] == "")
-    minutes.loc[minutes["nap"], "stage"] = "LIGHT"
-    for _, nap_minutes in minutes[minutes["nap"]].groupby("date"):
-        minutes.loc[nap_minutes.index, "sleep_label"] = _sleep_labels(person, nap_minutes.index)
+    nap &= stage == ""
+    stage[nap] = "LIGHT"
+    for nap_day in np.unique(day[nap]):
+        napping = nap & (day == nap_day)
+        sleep_label[napping] = _sleep_labels(person, index[napping])
+    minutes["stage"], minutes["sleep_label"] = stage, sleep_label
+    minutes["worn"], minutes["nap"] = worn, nap
 
     charging = rng.random(days) < person.evening_charge_share
     charge_start = rng.uniform(18, 20, days)
@@ -239,12 +244,9 @@ def _correlated_noise(count: int, sd: float, rng: np.random.Generator) -> NDArra
     """Return noise where each minute resembles the previous one, as in real heart rate."""
     correlation = 0.9
     steps = rng.normal(0, sd * np.sqrt(1 - correlation**2), count)
-    noise = np.empty(count)
-    value = rng.normal(0, sd)
-    for i, step in enumerate(steps):
-        value = correlation * value + step
-        noise[i] = value
-    return noise
+    first = float(rng.normal(0, sd))
+    noise = accumulate(steps.tolist(), lambda last, step: correlation * last + step, initial=first)
+    return np.array(list(noise)[1:])
 
 
 def _sleep_minute_table(

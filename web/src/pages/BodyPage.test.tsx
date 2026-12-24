@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { makeReport } from "../fixture";
@@ -18,8 +18,8 @@ it("gives the age with its range and its parts", () => {
   const text = document.body.textContent;
   expect(text).toContain("31.6");
   expect(text).toContain("Between 29.8 and 33.5. Your calendar says 34.");
-  expect(text).toContain("Resting heart rate−0.9 years62 bpm, typical 72 bpm");
-  expect(text).toContain("Steps−1.1 years9,000 a day, typical 6,800 a day");
+  expect(text).toContain("Resting heart rate−0.9 years62 bpm, typical 72");
+  expect(text).toContain("Steps and training−1.1 years9,000 steps a day, goal 8,000");
   expect(text).toContain("Your heart through the day");
   expect(screen.queryByRole("button", { name: "Add your age" })).toBeNull();
 });
@@ -37,6 +37,20 @@ it("gives only the difference without an age, and asks for it", async () => {
   expect(document.body.textContent).toContain("Between −4.2 and −0.5 years, compared with");
   await userEvent.click(screen.getByRole("button", { name: "Add your age" }));
   expect(onAge).toHaveBeenCalledOnce();
+});
+
+it("asks for height and weight, and shows them once known", async () => {
+  show();
+  await userEvent.click(screen.getByRole("button", { name: "Add your height and weight" }));
+  expect(onAge).toHaveBeenCalled();
+  cleanup();
+
+  const years = { value: 0.6, low: 0.5, high: 0.7 };
+  show({ parts: [{ habit: "weight", value: 25.9, reference: 23.75, years }] });
+  const text = document.body.textContent;
+  expect(text).toContain("Weight for your height+0.6 yearsBody mass index 25.9, goal 20 to 25");
+  expect(text).toContain("Strength training is left out");
+  expect(screen.queryByRole("button", { name: "Add your height and weight" })).toBeNull();
 });
 
 it("says why there is no result", () => {

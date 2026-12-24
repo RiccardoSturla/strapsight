@@ -20,14 +20,20 @@ from strapsight.result import NotCalculable
 from strapsight.synthetic import DEMO_PERSON, make_export
 from strapsight.timeline import Timeline, build_timeline
 
-DEMO_AGE = 34
-"""Of the invented person, unless another age is chosen."""
+DEMO_AGE, DEMO_HEIGHT, DEMO_WEIGHT = 34, 178, 82
+"""Of the invented person, unless others are chosen."""
 
 
 def demo(preferences: PreferencesIn) -> ReportOut | NotCalculableOut:
     """Return the report on the invented person."""
     chosen = preferences.to_preferences()
-    return to_json(_demo_report(replace(chosen, age=chosen.age or DEMO_AGE)))
+    person = replace(
+        chosen,
+        age=chosen.age or DEMO_AGE,
+        height=chosen.height or DEMO_HEIGHT,
+        weight=chosen.weight or DEMO_WEIGHT,
+    )
+    return to_json(_demo_report(person))
 
 
 def analyse_export(

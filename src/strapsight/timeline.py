@@ -161,7 +161,7 @@ def build_timeline(
     _add_clock_change_steps(minutes, steps[steps_clock_change], nights)
     index = pd.DatetimeIndex(minutes.index)
     workouts = _find_workouts(tables["SPORT"], index)
-    minutes["workout"] = _during(workouts, index)
+    minutes["workout"] = during(workouts, index)
     return Timeline(minutes, nights, shift, unplaced, interval, unworn, workouts)
 
 
@@ -174,14 +174,16 @@ def _find_workouts(sport: pd.DataFrame, index: pd.DatetimeIndex) -> pd.DataFrame
     return workouts[inside].sort_values("start", ignore_index=True)
 
 
-def _during(workouts: pd.DataFrame, index: pd.DatetimeIndex) -> NDArray[np.bool_]:
-    """Return whether each minute belongs to a workout."""
-    workout = np.zeros(len(index), dtype=bool)
-    first = index.searchsorted(workouts["start"].dt.floor("min"))
-    last = index.searchsorted(workouts["end"])
+def during(periods: pd.DataFrame, index: pd.DatetimeIndex) -> NDArray[np.bool_]:
+    """Return whether each minute is between the `start` and the `end` of a period."""
+    inside = np.zeros(len(index), dtype=bool)
+    if periods.empty:
+        return inside
+    first = index.searchsorted(periods["start"].dt.floor("min"))
+    last = index.searchsorted(periods["end"])
     for begin, stop in zip(first, last, strict=True):
-        workout[begin:stop] = True
-    return workout
+        inside[begin:stop] = True
+    return inside
 
 
 def _drop_unworn_sleep(

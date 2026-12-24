@@ -34,6 +34,17 @@ class Preferences:
     last_day: date | None = None
     age: int | None = None
     """Asked, because the export has it only in the file that is never opened."""
+    height: float | None = None
+    """In centimetres."""
+    weight: float | None = None
+    """In kilograms."""
+
+    @property
+    def body_mass_index(self) -> float | None:
+        """Weight divided by the square of the height in metres, if both are known."""
+        if self.height is None or self.weight is None:
+            return None
+        return self.weight / (self.height / 100) ** 2
 
 
 @dataclass(frozen=True)
@@ -101,7 +112,7 @@ def make_report(
         sleep_debt=sleep_debt(timeline, chosen.sleep_target),
         rhythm=heart_rate_rhythm(timeline),
         rhythm_with_workouts=heart_rate_rhythm(timeline, include_workouts=True),
-        body_age=body_age(timeline, regularity, chosen.age),
+        body_age=body_age(timeline, regularity, chosen.age, chosen.body_mass_index),
         active_week=active_week(timeline),
         night_effects=night_effects(timeline, details.summary["heart_rate"]),
         workouts=workout_log(timeline),
