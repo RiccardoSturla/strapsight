@@ -34,6 +34,10 @@ SLEEP_CYCLE_MINUTES = 90
 WORKOUT_EVERY_DAYS = 3
 WORKOUT_MINUTES = 45
 WORKOUT_EXTRA_HEART_RATE = 45
+TRAINING_CHANCE = (0.45, 0.2, 0.5, 0.15, 0.1, 0.6, 0.35)
+"""How likely a varied workout is on each day from Monday to Sunday."""
+PAUSE_DAYS = (165, 187)
+"""Days without varied workouts, as after an injury."""
 COMMUTE_EXTRA_HEART_RATE = 18
 NAP_SHARE = 0.15
 NAP_MINUTES = 40
@@ -169,15 +173,20 @@ def _workout_plan(
     person: Person, day: NDArray[np.intp]
 ) -> tuple[NDArray[np.intp], NDArray[np.float64], NDArray[np.float64]]:
     """Return the type of the workout of each day, zero without one, its minutes and beats."""
-    number = day // WORKOUT_EVERY_DAYS
-    trains = day % WORKOUT_EVERY_DAYS == 0
     if not person.varied_workouts:
         full = np.ones(len(day))
-        return trains.astype(np.intp), WORKOUT_MINUTES * full, WORKOUT_EXTRA_HEART_RATE * full
-    kind = np.array([1, 2, 1, 1, 3, 2, 0])[number % 7]
-    length = np.array([0, 45, 30, 60])[kind] + 5 * (number % 3)
-    effort = np.array([0, 55, 70, 35])[kind] + 9 * np.sin(5.0 * number)
-    return np.where(trains, kind, 0), length.astype("float64"), effort
+        trains = (day % WORKOUT_EVERY_DAYS == 0).astype(np.intp)
+        return trains, WORKOUT_MINUTES * full, WORKOUT_EXTRA_HEART_RATE * full
+    # A fixed seed of its own: each day has the same plan every time, and nothing else changes
+    rng = np.random.default_rng(3)
+    chance, choice, spread = rng.random((3, person.days + 1))
+    every = np.arange(person.days + 1)
+    trains = chance < np.array(TRAINING_CHANCE)[(person.first_day.weekday() + every) % 7]
+    trains &= (every < PAUSE_DAYS[0]) | (every >= PAUSE_DAYS[1])
+    kind = np.where(trains, 1 + np.searchsorted([0.55, 0.85], choice), 0)
+    length = np.array([0, 45, 30, 60])[kind] + 5 * np.floor(4 * spread)
+    effort = np.array([0, 55, 70, 35])[kind] + 9 * np.sin(5.0 * every)
+    return kind[day], length[day], effort[day]
 
 
 def _follow(effort: NDArray[np.float64], lag: float) -> NDArray[np.float64]:

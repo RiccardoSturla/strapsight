@@ -24,6 +24,7 @@ MIN_MINUTES = 10
 MIN_WORKOUTS = 10
 """Workouts of one type needed for a usual range."""
 USUAL = (0.1, 0.9)
+WEEK = pd.Timedelta(days=7)
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,22 @@ class UsualWorkout:
     minutes: float
     """Median length."""
     workouts: int
+
+
+@dataclass(frozen=True)
+class Habit:
+    """How often there was a workout, in whole weeks from Monday to Sunday.
+
+    A workout that was not recorded cannot be seen, so the real numbers can be higher.
+    """
+
+    weeks: int
+    weeks_with: int
+    """Weeks with at least one workout."""
+    usual: float
+    """Median number of workouts in a week."""
+    longest_run: int
+    """Most weeks in a row with at least one workout."""
 
 
 @dataclass(frozen=True)
@@ -55,6 +72,9 @@ class WorkoutLog:
     """Heart rate in each minute, from 5 before the start to 10 after the end."""
     usual: list[UsualWorkout]
     """Types with enough workouts, the most frequent first."""
+    types: pd.DataFrame
+    """One row per type, the most frequent first: `type`, `workouts` and total `hours`."""
+    habit: Habit | NotCalculable
 
 
 def workout_log(timeline: Timeline) -> WorkoutLog | NotCalculable:
@@ -91,7 +111,30 @@ def workout_log(timeline: Timeline) -> WorkoutLog | NotCalculable:
     table.insert(0, "type", workouts["type"].to_numpy())
     local = workouts["start"].dt.tz_localize(None).to_numpy()
     table.insert(0, "start", local + pd.to_timedelta(offset[at_start], unit="min").to_numpy())
-    return WorkoutLog(table, curves, _usual(table))
+    days = pd.DatetimeIndex(index[[0, -1]].tz_localize(None)) + pd.to_timedelta(
+        offset[[0, -1]], unit="min"
+    )
+    types = table.groupby("type")["minutes"].agg(workouts="size", hours="sum").reset_index()
+    types["hours"] /= 60
+    types = types.sort_values(["workouts", "hours"], ascending=False, ignore_index=True)
+    return WorkoutLog(table, curves, _usual(table), types, _habit(table["start"], days))
+
+
+def _habit(starts: pd.Series[pd.Timestamp], recording: pd.DatetimeIndex) -> Habit | NotCalculable:
+    """Count the workouts of each whole week between the ends of the recording."""
+    monday = recording[0].ceil("D") + pd.Timedelta(days=-recording[0].ceil("D").weekday() % 7)
+    weeks = (recording[1] + MINUTE - monday) // WEEK
+    if weeks < 1:
+        return NotCalculable("no whole week in the recording")
+    position = (starts - monday) // WEEK
+    counts = np.array([int((position == week).sum()) for week in range(weeks)])
+    runs = "".join("x" if count else " " for count in counts).split()
+    return Habit(
+        weeks=int(weeks),
+        weeks_with=int((counts > 0).sum()),
+        usual=float(np.median(counts)),
+        longest_run=max((len(run) for run in runs), default=0),
+    )
 
 
 def _usual(table: pd.DataFrame) -> list[UsualWorkout]:

@@ -1,3 +1,4 @@
+from datetime import date
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -5,7 +6,7 @@ import pandas as pd
 import pytest
 
 from strapsight.ingest.dates import DateShift
-from strapsight.metrics.workouts import LEAD, TRAIL, WorkoutLog, workout_log
+from strapsight.metrics.workouts import LEAD, TRAIL, Habit, WorkoutLog, workout_log
 from strapsight.result import NotCalculable
 from strapsight.synthetic import Person, make_export
 from strapsight.timeline import Timeline, build_timeline
@@ -29,7 +30,8 @@ def timeline_of(workouts: list[tuple[str, float, int]]) -> Timeline:
     for number, (begin, end) in enumerate(zip(table["start"], table["end"], strict=True)):
         rate[(index >= begin.floor("min")) & (index < end)] = 100.0 + number
     minutes = pd.DataFrame({"heart_rate": rate, "utc_offset": 120.0}, index=index)
-    return Timeline(minutes, pd.DataFrame(), DateShift(0, 0, 0, None), 0, 1, 0, table)
+    nights = pd.DataFrame(columns=["start", "end"], index=pd.DatetimeIndex([]))
+    return Timeline(minutes, nights, DateShift(0, 0, 0, None), 0, 1, 0, table)
 
 
 def log_of(timeline: Timeline) -> WorkoutLog:
@@ -89,6 +91,28 @@ def test_usual_range_needs_ten_long_workouts_of_one_type() -> None:
     assert log_of(timeline_of(mixed)).usual == []
 
 
+def test_weeks_with_workouts_are_counted_from_monday() -> None:
+    # The recording starts on a Monday at 02:00 local time, so its first week is not whole
+    dates = ["2025-01-07", "2025-01-13", "2025-01-19", "2025-01-22"]
+    log = log_of(timeline_of([(f"{day} 17:00", 30, 1) for day in dates]))
+    assert log.habit == Habit(weeks=2, weeks_with=2, usual=1.5, longest_run=2)
+
+    log = log_of(timeline_of([("2025-01-22 17:00", 30, 1)]))
+    assert log.habit == Habit(weeks=2, weeks_with=1, usual=0.5, longest_run=1)
+
+    # A workout on Sunday at 23:00 in universal time is on Monday where the person lives
+    log = log_of(timeline_of([("2025-01-19 23:00", 30, 1)]))
+    assert log.habit == Habit(weeks=2, weeks_with=1, usual=0.5, longest_run=1)
+
+    short = timeline_of(daily(2)).between(date(2025, 1, 7), date(2025, 1, 10))
+    assert isinstance(log_of(short).habit, NotCalculable)
+
+
+def test_types_are_listed_by_frequency() -> None:
+    types = log_of(timeline_of([*daily(3, kind=4), ("2025-01-20 08:00", 90, 2)])).types
+    assert types.to_dict("list") == {"type": [4, 2], "workouts": [3, 1], "hours": [1.5, 1.5]}
+
+
 def test_without_workouts_there_is_a_reason() -> None:
     assert workout_log(timeline_of([])) == NotCalculable("no workout in the recording")
 
@@ -103,8 +127,8 @@ def test_a_generated_person_gives_back_type_length_and_fall() -> None:
 
     assert set(table["type"]) == {1, 2, 3}
     assert table["minutes"].between(30, 70).all()
-    number = (table["start"].dt.normalize() - pd.Timestamp(person.first_day)).dt.days // 3
-    effort = table["type"].map({1: 55, 2: 70, 3: 35}) + 9 * np.sin(5.0 * number)
+    day = (table["start"].dt.normalize() - pd.Timestamp(person.first_day)).dt.days
+    effort = table["type"].map({1: 55, 2: 70, 3: 35}) + 9 * np.sin(5.0 * day)
     # Three minutes pass between the last minute of the workout and the one compared with it
     expected = effort * (1 - np.exp(-3 / person.heart_rate_lag))
     assert (table["fall"] - expected).abs().max() < 4

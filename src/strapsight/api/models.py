@@ -355,12 +355,32 @@ class UsualWorkoutOut(BaseModel):
     workouts: int
 
 
+class WorkoutTypeOut(BaseModel):
+    """How often one type was recorded, and for how long in total."""
+
+    type: int
+    workouts: int
+    hours: float
+
+
+class HabitOut(BaseModel):
+    """How often there was a workout, in whole weeks from Monday to Sunday."""
+
+    status: Literal["ok"] = "ok"
+    weeks: int
+    weeks_with: int
+    usual: float
+    longest_run: int
+
+
 class WorkoutLogOut(BaseModel):
     """Every workout. The curves begin `lead` minutes before and end `trail` minutes after."""
 
     status: Literal["ok"] = "ok"
     workouts: list[WorkoutOut]
     usual: list[UsualWorkoutOut]
+    types: list[WorkoutTypeOut]
+    habit: Annotated[HabitOut | NotCalculableOut, Field(discriminator="status")]
     lead: int
     trail: int
     compared_from: int
@@ -373,6 +393,9 @@ class RecapOut(BaseModel):
     heart_beats: int | None
     recorded_hours: float
     steps: int | None
+    workouts: int
+    workout_hours: float
+    longest_workout: float
     longest_night: date
     latest_night: date | None
     earliest_morning: date | None
@@ -602,6 +625,10 @@ def _workouts(result: WorkoutLog | NotCalculable) -> WorkoutLogOut | NotCalculab
             for row, curve in zip(result.workouts.to_dict("records"), result.curves, strict=True)
         ],
         usual=[UsualWorkoutOut(**vars(usual)) for usual in result.usual],
+        types=[WorkoutTypeOut.model_validate(row) for row in result.types.to_dict("records")],
+        habit=NotCalculableOut(reason=result.habit.reason)
+        if isinstance(result.habit, NotCalculable)
+        else HabitOut(**vars(result.habit)),
         lead=LEAD,
         trail=TRAIL,
         compared_from=MIN_MINUTES,
