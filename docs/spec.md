@@ -73,7 +73,7 @@ Only one real export has been examined, so the code measures instead of assuming
 | Missing files | `HEARTRATE_AUTO`, `ACTIVITY_MINUTE` and `SPORT` are optional. Metrics that need them are "not calculable" |
 | Unknown sleep stages or formats | An error says what is not recognised |
 
-The app asks the user only for what the files it reads do not contain: home time zone, free days and sleep target, which have a default, and an optional age, height and weight.
+The app asks the user only for what the files it reads do not contain: home time zone, free days and sleep target, which have a default, and an optional age, sex, height and weight.
 
 ## 3. Metrics
 
@@ -167,7 +167,7 @@ Minutes inside a workout and in the following 60 minutes† are excluded from th
 - **Source:** Cornelissen 2014 [7].
 
 ### 3.6 Body age (experimental)
-How many years some habits add to the calendar age, or take away. The habits and their goals follow the Healthspan feature of WHOOP [19], as far as this export allows.
+How many years some habits add to the calendar age, or take away. The habits and their goals follow the Healthspan feature of WHOOP [18], as far as this export allows.
 
 ```
 years    = 10 × ln(hazard ratio against the zero value)
@@ -178,24 +178,26 @@ The factor 10 follows Spiegelhalter: the risk of dying grows by about 10% with e
 
 | Habit | How it is measured here | Link to mortality | Worth zero years |
 |---|---|---|---|
-| Resting heart rate | Mean of daily medians while awake, after 5 minutes† without a step, out of bed, and an hour after any workout | 1.09 per 10 bpm [10], a straight line from 45 to 90 bpm | Typical, because no rate is recommended: 72 bpm, mean of adults who had been sitting quietly for 4 minutes [11] |
-| Steps and training | Mean of the days with 80%† of the minutes known. A minute of running, cycling, swimming or rowing counts as at least 100 steps, a moderate walk [14], because the strap records few or none in many of these workouts† | 1, 0.60, 0.55 and 0.47 at 3,553, 5,801, 7,842 and 10,901 steps [12] | 8,000, or 6,000 from the age of 60: where the risk starts to level off [12] |
-| Strength training | Minutes a week of recorded strength, core and bodyweight workouts, on the same days | 1 at 0 minutes and 0.83 (0.79 to 0.86) at 40; every study took aerobic activity into account [20] | 40 minutes |
-| Hours of sleep | Mean time asleep in the nights at home, without naps | 1.29 (1.09 to 1.52) at 5 hours against 7, measured at the wrist [21] | 7 hours |
-| Sleep regularity | The index of 3.1 | 1, 0.80, 0.75, 0.72 and 0.70 at 65.1, 75.6, 81.0, 85.2 and 89.8 points, adjusted for physical activity [13] | Typical: 81.0, the middle group |
-| Weight for height | Body mass index, only if both are given | 1.51, 1.13, 1.00, 1.00, 1.07, 1.20, 1.45, 1.94 and 2.76 in the groups that start at 15, 18.5, 20, 22.5, 25, 27.5, 30, 35 and 40, each placed at its middle†, adjusted for age and sex [22] | 23.75, the middle of the lowest group |
+| Heart rate asleep | Mean of the nights at home, each as in 3.7 | 1.09 per 10 bpm [10], a straight line from 45 to 90 bpm | 60 bpm for men and 64 for women, the goals of WHOOP [18]. 62 if the sex is not given† |
+| Steps and training | Mean of the days with 80%† of the minutes known. A minute of running, cycling, swimming or rowing counts as at least 100 steps, a moderate walk [13], because the strap records few or none in many of these workouts† | 1, 0.60, 0.55 and 0.47 at 3,553, 5,801, 7,842 and 10,901 steps [11] | 8,000, or 6,000 from the age of 60: where the risk starts to level off [11] |
+| Strength training | Minutes a week of recorded strength, core and bodyweight workouts, on the same days | 1 at 0 minutes and 0.83 (0.79 to 0.86) at 40; every study took aerobic activity into account [19] | 40 minutes |
+| Hours of sleep | Mean time asleep in the nights at home, without naps | 1.29 (1.09 to 1.52) at 5 hours against 7, measured at the wrist [20] | 7 hours |
+| Sleep regularity | The index of 3.1 | 1, 0.80, 0.75, 0.72 and 0.70 at 65.1, 75.6, 81.0, 85.2 and 89.8 points, adjusted for physical activity [12] | Typical: 81.0, the middle group |
+| Weight for height | Body mass index, only if both are given | 1.51, 1.13, 1.00, 1.00, 1.07, 1.20, 1.45, 1.94 and 2.76 in the groups that start at 15, 18.5, 20, 22.5, 25, 27.5, 30, 35 and 40, each placed at its middle†, with 1.00 from 20 to 25, adjusted for age and sex [21] | 20 to 25, the groups with the lowest risk |
 
 Between two groups the logarithm of the hazard is interpolated. Beyond the outer groups it stays the same, because the studies say nothing there.
 
+- **Heart rate:** WHOOP measures it asleep, and so does the app. The studies measured it at rest while awake, so the same 10 beats may not be worth exactly the same. The still minutes of the day would be closer to them in name only: they include coffee, work and standing.
+- **Goal reached:** shown instead of zero years for strength, sleep and weight, where the studies find no lower risk beyond the goal.
 - **Strength above 40 minutes:** nothing more is taken away. In the study the benefit shrinks again and is gone at about 140 minutes, on evidence rated very low, so the app does not follow it back. WHOOP does the same up to 2 hours.
 - **Strength without workouts:** if no workout at all was recorded, the habit is left out instead of counting as zero.
 - **Sleep above 7 hours:** it changes nothing. A long sleep can be the result of an illness, and WHOOP makes the same choice above 9 hours.
 - **Interval:** it combines other days of the same life (bootstrap) with the published intervals of the hazard ratios. Each group is drawn independently, which makes it slightly too wide.
-- **Minimum data†:** 14 days with steps, 14 with a night, 14 with a resting heart rate of at least 30 minutes, and a result for sleep regularity. Trips are left out.
+- **Minimum data†:** 14 days with steps, 14 with a night, 14 with heart rate asleep, and a result for sleep regularity. Trips are left out.
 - **Shown:** the age with its interval, the parts, and the difference over the previous 28 days. The words "younger" and "older" appear only if the whole interval is on one side of zero.
-- **Calendar age:** optional, asked in the settings. `USER` has the birthday but stays closed. Without an age only the difference is shown. Height and weight are optional too, and always come from the user.
+- **Calendar age:** optional, asked in the settings. `USER` has the birthday but stays closed. Without an age only the difference is shown. Sex, height and weight are optional too, and always come from the user.
 - **Limits:** these are differences between groups of people and not effects of changing a habit. The habits overlap, so the sum is probably too large: WHOOP corrects for this with the data of its members, which a single export cannot do. The body mass index cannot tell muscle from fat. The people were mostly older adults. A wrist strap is not a clinical measurement.
-- **Not used, although WHOOP does:** time in heart rate zones, which would count the same activity as steps twice; lean body mass, which needs a special scale; and oxygen uptake. Without a test, that one would be estimated from resting heart rate, weight and age, which are already counted. The error of the estimate, 1.45 MET, is worth about 15 years at the rate at which fitness declines with age.
+- **Not used, although WHOOP does:** time in heart rate zones, which would count the same activity as steps twice; lean body mass, which needs a special scale; and oxygen uptake. Without a test, that one would be estimated from heart rate, weight and age, which are already counted. The error of the estimate, 1.45 MET, is worth about 15 years at the rate at which fitness declines with age.
 - **Source of the method:** Spiegelhalter 2016 [9].
 
 ### 3.7 Heart rate asleep
@@ -227,8 +229,8 @@ rate − median of the 29 days around = a + b₁ workout + b₂ late start + b�
 ### 3.9 Active minutes
 Minutes in the last 7 days inside a recorded workout, or with 100 steps or more. A minute that is both counts once.
 
-- **Why 100:** a review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults [14].
-- **Next to it:** the 150 to 300 minutes of moderate activity a week that the World Health Organization recommends for adults [15], and the weeks that reached 150.
+- **Why 100:** a review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults [13].
+- **Next to it:** the 150 to 300 minutes of moderate activity a week that the World Health Organization recommends for adults [14], and the weeks that reached 150.
 - **Simplification:** a hard minute would count double in the recommendation. Here every minute counts once, so the total can be too low. A gentle workout also counts in full, so it can be too high.
 - **Not used:** heart rate zones. No source for their limits could be checked, and they need an estimated maximum heart rate.
 - **Minimum data†:** 5 days with 80% of the minutes known in the last 7. Weeks are counted back from the last day, trips included.
@@ -238,9 +240,9 @@ Each workout as it was recorded, next to the other ones of the same type.
 
 - **Values of a workout:** length, mean and highest minute of heart rate, missing if half of it has no heart rate. The curve goes from 5 minutes before to 10 after.
 - **Usual range:** from the 10th to the 90th percentile of the mean heart rate, for each type with 10 workouts† of at least 10 minutes†. Trips are included.
-- **Type:** the export has a number and not a name. From 50 on, the numbers are the ones in the documentation of Zepp [18]; the owner of the export examined confirmed the ones found in it. Below 50 they differ from it, so only the ones used by two other programs are named: [zepp-fit-extractor](https://github.com/H3llK33p3r/zepp-fit-extractor) and [Mi-Fit-and-Zepp-workout-exporter](https://github.com/rolandsz/Mi-Fit-and-Zepp-workout-exporter). Two names are known only from that owner: 16, bodyweight exercises, which one of the programs calls "other", and 223, an activity detected without starting it. Any other number is shown as it is.
+- **Type:** the export has a number and not a name. From 50 on, the numbers are the ones in the documentation of Zepp [17]; the owner of the export examined confirmed the ones found in it. Below 50 they differ from it, so only the ones used by two other programs are named: [zepp-fit-extractor](https://github.com/H3llK33p3r/zepp-fit-extractor) and [Mi-Fit-and-Zepp-workout-exporter](https://github.com/rolandsz/Mi-Fit-and-Zepp-workout-exporter). Two names are known only from that owner: 16, bodyweight exercises, which one of the programs calls "other", and 223, an activity detected without starting it. Any other number is shown as it is.
 - **Fall after the end:** the higher of the last two minutes, minus the value 2 minutes after the end. It is shown for each workout, without a range or a trend.
-- **Why no trend:** heart rate recovery is measured from the peak of a maximal test in a laboratory [16], and wrist sensors see the fall late [17]. In the real export examined, workouts of the same type differ by much more than any change over time, and one says nothing about the next.
+- **Why no trend:** heart rate recovery is measured from the peak of a maximal test in a laboratory [15], and wrist sensors see the fall late [16]. In the real export examined, workouts of the same type differ by much more than any change over time, and one says nothing about the next.
 - **Habit:** workouts per week from Monday to Sunday, only in whole weeks: the median, the weeks with at least one and the longest run of them. Workouts that were not recorded are unknown, so these are minimums.
 - **Not used:** pace and distance, which are nearly always missing, calories, which are an estimate that cannot be checked, and training load.
 
@@ -355,15 +357,14 @@ The person in the demo has a full year of data and a less regular heart rate: it
 8. Fischer D et al. (2017). Chronotypes in the US: influence of age and sex. *PLoS ONE* 12(6):e0178782. doi:10.1371/journal.pone.0178782. Values checked in the full text.
 9. Spiegelhalter D (2016). How old are you, really? Communicating chronic risk through "effective age" of your body and organs. *BMC Medical Informatics and Decision Making*. doi:10.1186/s12911-016-0342-z. Checked in the full text.
 10. Zhang D et al. (2016). Resting heart rate and all-cause and cardiovascular mortality in the general population: a meta-analysis. *CMAJ*. doi:10.1503/cmaj.150535. Abstract only.
-11. Ostchega Y et al. (2011). Resting pulse rate reference data for children, adolescents, and adults: United States, 1999-2008. *National Health Statistics Reports* 41. Abstract only.
-12. Paluch AE et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. *Lancet Public Health*. doi:10.1016/S2468-2667(21)00302-9. Abstract only.
-13. Windred DP et al. (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*. doi:10.1093/sleep/zsad253. Tables 1 and 2 checked in the full text.
-14. Tudor-Locke C et al. (2018). How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults: a narrative review. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2017-097628. Abstract only.
-15. Bull FC et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2020-102955. Checked in the full text.
-16. Cole CR et al. (1999). Heart-rate recovery immediately after exercise as a predictor of mortality. *New England Journal of Medicine*. doi:10.1056/NEJM199910283411804. Abstract only.
-17. Bretonneau Q et al. (2024). Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor (Polar Unite). *International Journal of Sports Physiology and Performance*. doi:10.1123/ijspp.2023-0120. Abstract only.
-18. Zepp Health. Workout Extension, appendix with the workout type values. *Zepp OS developers documentation*. https://docs.zepp.com/docs/guides/workout-extension/quick-start/. Checked on the page.
-19. WHOOP (2025). Advancing personalized longevity insights with wearable data: the WHOOP Healthspan feature. White paper, read from a [copy](https://bengreenfieldlife.com/wp-content/uploads/2025/09/WHOOP_2025_White_Paper_Healthspan.pdf.pdf). It gives goals but not the hazard ratios behind them.
-20. Momma H et al. (2022). Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2021-105061. Checked in the full text.
-21. Saint-Maurice PF et al. (2024). Associations between actigraphy-measured sleep duration, continuity, and timing with mortality in the UK Biobank. *Sleep*. doi:10.1093/sleep/zsad312. Abstract only.
-22. Global BMI Mortality Collaboration (2016). Body-mass index and all-cause mortality. *Lancet*. doi:10.1016/S0140-6736(16)30175-1. Checked in the full text.
+11. Paluch AE et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. *Lancet Public Health*. doi:10.1016/S2468-2667(21)00302-9. Abstract only.
+12. Windred DP et al. (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*. doi:10.1093/sleep/zsad253. Tables 1 and 2 checked in the full text.
+13. Tudor-Locke C et al. (2018). How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults: a narrative review. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2017-097628. Abstract only.
+14. Bull FC et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2020-102955. Checked in the full text.
+15. Cole CR et al. (1999). Heart-rate recovery immediately after exercise as a predictor of mortality. *New England Journal of Medicine*. doi:10.1056/NEJM199910283411804. Abstract only.
+16. Bretonneau Q et al. (2024). Accuracy of heart-rate-recovery parameters assessed from a wrist-worn photoplethysmography monitor (Polar Unite). *International Journal of Sports Physiology and Performance*. doi:10.1123/ijspp.2023-0120. Abstract only.
+17. Zepp Health. Workout Extension, appendix with the workout type values. *Zepp OS developers documentation*. https://docs.zepp.com/docs/guides/workout-extension/quick-start/. Checked on the page.
+18. WHOOP (2025). Advancing personalized longevity insights with wearable data: the WHOOP Healthspan feature. White paper, read from a [copy](https://bengreenfieldlife.com/wp-content/uploads/2025/09/WHOOP_2025_White_Paper_Healthspan.pdf.pdf). It gives goals but not the hazard ratios behind them.
+19. Momma H et al. (2022). Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases. *British Journal of Sports Medicine*. doi:10.1136/bjsports-2021-105061. Checked in the full text.
+20. Saint-Maurice PF et al. (2024). Associations between actigraphy-measured sleep duration, continuity, and timing with mortality in the UK Biobank. *Sleep*. doi:10.1093/sleep/zsad312. Abstract only.
+21. Global BMI Mortality Collaboration (2016). Body-mass index and all-cause mortality. *Lancet*. doi:10.1016/S0140-6736(16)30175-1. Checked in the full text.

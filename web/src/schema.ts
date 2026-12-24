@@ -375,6 +375,8 @@ export interface components {
             last_day?: string | null;
             /** Age */
             age?: number | null;
+            /** Sex */
+            sex?: ("female" | "male") | null;
             /** Height */
             height?: number | null;
             /** Weight */

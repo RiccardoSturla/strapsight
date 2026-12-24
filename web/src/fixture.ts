@@ -134,8 +134,8 @@ export function makeReport(change: Partial<Report> = {}): Report {
       parts: [
         {
           habit: "heart_rate",
-          value: 62,
-          reference: 72,
+          value: 52,
+          reference: 62,
           years: { value: -0.9, low: -1.1, high: -0.7 },
         },
         {
