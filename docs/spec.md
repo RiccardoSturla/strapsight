@@ -195,7 +195,7 @@ strapsight/
 - One container serves both the API and the built interface. Python 3.14, pandas, NumPy and pyzipper.
 - `compose.yaml` has one service per mode. `docker compose up` starts the demo; private mode must be named.
 
-The interface has two backends with the same answers: the server, and Python in a web worker (`npm run build:browser`). The second is made of plain files that any web host can serve, and works like private mode. It can be installed on a phone: a service worker keeps a copy of the app, and a new version takes over when the app is next opened.
+The interface has two backends with the same answers: the server, and Python in a web worker (`npm run build:browser`). The second is made of plain files that any web host can serve, and works like private mode. It can be installed on a phone: a service worker keeps a copy of the app, and a new version takes over when the app is next opened. The build also stores the demo report for the default settings, because inventing a year of data on a phone is slow.
 
 | Endpoint | Demo | Private |
 |---|---|---|
