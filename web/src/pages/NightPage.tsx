@@ -3,6 +3,7 @@ import { linePath, nearest, Plot, range } from "../charts/Plot";
 import { StageChart, stageHours } from "../charts/StageChart";
 import { clock, duration, formatDate, monthStarts, thin, toTime } from "../format";
 import type { NightDetail, NotCalculable, Report, UsualHeartRate } from "../types";
+import { NightEffects } from "./NightEffects";
 
 interface Props {
   report: Report;
@@ -103,8 +104,7 @@ export function NightPage({ report, date, onDate }: Props) {
             <>
               <p>
                 In 8 of 10 nights it beats between {usual.low.toFixed(0)} and{" "}
-                {usual.high.toFixed(0)} times a minute while you sleep. What was different in the
-                nights outside the band?
+                {usual.high.toFixed(0)} times a minute while you sleep.
               </p>
               <AllNights nights={nights} usual={usual} current={night} onDate={onDate} />
               <p className="soft">Select a point to open that night.</p>
@@ -113,6 +113,7 @@ export function NightPage({ report, date, onDate }: Props) {
             <p>Not enough data for your usual range. Found {usual.reason}.</p>
           )}
         </section>
+        <NightEffects result={report.night_effects} />
       </div>
     </div>
   );

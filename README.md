@@ -2,7 +2,7 @@
 
 Sleep and heart rate metrics from an Amazfit Helio Strap export, each with its method, uncertainty and limits.
 
-![A wheel with one ray for every night of a year in the demo, and below it sleep regularity, free days, sleep balance and heart rate](docs/images/year.png)
+![A wheel with one ray for every night of a year in the demo, and below it tiles with body age, heart rate asleep and sleep regularity](docs/images/year.png)
 
 *The demo: a year in the life of an invented person.*
 
@@ -20,6 +20,8 @@ It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 | Body age | How many years do your resting heart rate, steps and regularity add or take away? | Experimental: published hazard ratios turned into years, Spiegelhalter 2016 |
 | Sleep debt | How far are the last 14 days from your target? | A simple sum, not a validated measure |
 | Heart rate asleep | Was last night like your other nights? | Percentiles of your own nights |
+| What moved your nights | Is your heart rate asleep different after a workout, a late evening or many steps? | A comparison of your own nights, not an experiment |
+| Active minutes | How much do you move in a week? | 100 steps a minute, Tudor-Locke et al. 2018, next to the WHO recommendation |
 | Heart rate rhythm | What is the level, size and timing of your average day? | Cosinor, Cornelissen 2014 |
 
 ![Social jet lag in the demo: circles before workdays and diamonds before free days, with the two averages](docs/images/social-jet-lag.png)

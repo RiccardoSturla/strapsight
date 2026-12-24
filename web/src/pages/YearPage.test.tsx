@@ -72,6 +72,18 @@ it("gives the bird of the middle of the night on free days", () => {
   expect(document.body.textContent).toContain("Between 04:24 and 04:36.");
 });
 
+it("counts the active minutes next to the recommendation", () => {
+  const { container } = show();
+  expect(screen.getByRole("button", { name: /Active minutes/ }).textContent).toBe(
+    "Active minutes170 minin 7 days, usually 140",
+  );
+  const text = document.body.textContent;
+  expect(text).toContain("30 in workouts and 140 of brisk walking");
+  expect(text).toContain("recommends 150 to 300 a week, and you reached 150 in 1 of 2 weeks");
+  expect(container.querySelectorAll("#activity rect.total")).toHaveLength(2);
+  expect(screen.getByRole("cell", { name: "Too few complete days" })).toBeTruthy();
+});
+
 it("changes the target in the tile and in the chapter", async () => {
   show();
   await userEvent.click(screen.getByRole("button", { name: "7 h" }));
@@ -119,7 +131,7 @@ describe("order of the page", () => {
     await userEvent.click(up);
     expect(document.activeElement).toBe(up);
     await userEvent.click(up);
-    expect(screen.getByRole("status").textContent).toBe("Your sleep balance is now 4 of 8.");
+    expect(screen.getByRole("status").textContent).toBe("Your sleep balance is now 4 of 9.");
     await userEvent.click(up);
     await done();
     expect(chapters()[0]).toBe("Your sleep balance");
@@ -138,7 +150,7 @@ describe("order of the page", () => {
     show();
     await arrange();
     const list = screen.getByRole("list");
-    list.getBoundingClientRect = () => new DOMRect(0, 0, 300, 700);
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 300, 900);
     const handle = within(list).getByText("Wheel of nights");
     fireEvent.pointerMove(list, { clientY: 650 });
     expect(within(list).getAllByRole("listitem")[0]?.textContent).toBe("Wheel of nights");

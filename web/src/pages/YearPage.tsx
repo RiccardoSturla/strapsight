@@ -2,13 +2,20 @@ import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { BirdScale } from "../charts/BirdScale";
 import { type FreeDays, type Night, toCalendar } from "../charts/nights";
 import { WeekendChart } from "../charts/WeekendChart";
+import { WeeksChart } from "../charts/WeeksChart";
 import { Wheel } from "../charts/Wheel";
 import { between, clock, duration, formatDate, isoDate, years } from "../format";
 import type { NotCalculable, Report, SleepDebt, SocialJetLag } from "../types";
 import { Arrange } from "./Arrange";
 import { BIRDS, Bird } from "./Bird";
 import { Chapter, HeartChapter } from "./Chapter";
-import { ChronotypeFacts, DebtFacts, JetLagFacts, RegularityFacts } from "./MetricFacts";
+import {
+  ActivityFacts,
+  ChronotypeFacts,
+  DebtFacts,
+  JetLagFacts,
+  RegularityFacts,
+} from "./MetricFacts";
 import { MiniAge, MiniBars, MiniLine, MiniRange } from "./Mini";
 import { useOrder } from "./order";
 import { DebtChart, RegularityChart } from "./SleepCharts";
@@ -21,6 +28,7 @@ const PARTS = {
   weekend: "Your weekend time zone",
   bird: "Your bird",
   balance: "Your sleep balance",
+  activity: "Your active minutes",
   heart: "Your heart through the day",
   quality: "How complete the data are",
 };
@@ -131,6 +139,18 @@ export function YearPage({ report, free, onNight }: Props) {
             ),
           })}
         </Tile>
+        <Tile name="Active minutes" part="activity" result={report.active_week}>
+          {(result) => ({
+            value: `${result.value.toFixed(0)} min`,
+            note: `in 7 days, usually ${result.usual.toFixed(0)}`,
+            picture: (
+              <MiniBars
+                values={result.weeks.slice(-12).map((week) => week.value)}
+                target={result.recommended}
+              />
+            ),
+          })}
+        </Tile>
       </section>
     ),
     regularity: (
@@ -192,6 +212,22 @@ export function YearPage({ report, free, onNight }: Props) {
             </>
           ),
           facts: <DebtFacts result={result} />,
+        })}
+      </Chapter>
+    ),
+    activity: (
+      <Chapter
+        id="activity"
+        title={PARTS.activity}
+        metric="Active minutes"
+        result={report.active_week}
+      >
+        {(result) => ({
+          value: `${result.value.toFixed(0)} min`,
+          unit: "in 7 days",
+          text: `${result.workout.toFixed(0)} in workouts and ${(result.value - result.workout).toFixed(0)} of brisk walking. The World Health Organization recommends ${result.recommended} to ${result.recommended_most} a week, and you reached ${result.recommended} in ${result.reached} of ${result.known_weeks} weeks.`,
+          chart: <WeeksChart result={result} />,
+          facts: <ActivityFacts result={result} />,
         })}
       </Chapter>
     ),

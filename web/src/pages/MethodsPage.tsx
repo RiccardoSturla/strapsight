@@ -31,6 +31,20 @@ const METHODS: Method[] = [
     sources: [],
   },
   {
+    name: "What moved your nights",
+    formula: "heart rate asleep − its monthly median = a + Σ b × kind of day",
+    text: "Your own nights are compared with each other: after a workout, after falling asleep at least an hour later than the median of the month around, and after a day in your top quarter for steps. The three are estimated together with least squares. It is our own comparison and not an experiment, so it shows what goes together and not what causes it.",
+    needs: "10 nights with and 10 without each kind of day, at home.",
+    sources: [],
+  },
+  {
+    name: "Active minutes",
+    formula: "minutes of workout, or with 100 steps or more, in 7 days",
+    text: "A review of 38 studies gives 100 steps a minute as a rounded value for moderate effort in adults. The World Health Organization recommends 150 to 300 moderate minutes a week. Hard minutes would count double, but here every minute counts once.",
+    needs: "5 days with 80% of the minutes known, in the last 7.",
+    sources: [14, 15],
+  },
+  {
     name: "Body age, experimental",
     formula: "body age = your age + 10 × Σ ln(hazard ratio)",
     text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (typical value 6,800 a day) and sleep regularity (typical value 81). The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
@@ -113,6 +127,14 @@ const SOURCES: [string, string][] = [
   [
     "Ostchega et al., 2011. Resting pulse rate reference data. National Health Statistics Reports.",
     "https://pubmed.ncbi.nlm.nih.gov/21905522/",
+  ],
+  [
+    "Tudor-Locke et al., 2018. How fast is fast enough? Walking cadence (steps/min) as a practical estimate of intensity in adults. British Journal of Sports Medicine.",
+    "https://doi.org/10.1136/bjsports-2017-097628",
+  ],
+  [
+    "Bull et al., 2020. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. British Journal of Sports Medicine.",
+    "https://doi.org/10.1136/bjsports-2020-102955",
   ],
 ];
 
