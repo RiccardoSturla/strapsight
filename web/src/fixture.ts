@@ -107,6 +107,21 @@ export function makeReport(change: Partial<Report> = {}): Report {
       })),
     },
     rhythm_with_workouts: { status: "not_calculable", reason: "3 of 14 days needed" },
+    body_age: {
+      status: "ok",
+      age: 34,
+      body_age: { value: 31.6, low: 29.8, high: 33.5 },
+      difference: { value: -2.4, low: -4.2, high: -0.5 },
+      heart_rate: {
+        value: 62,
+        typical: 72,
+        years: { value: -0.9, low: -1.1, high: -0.7 },
+      },
+      steps: { value: 9000, typical: 6821.5, years: { value: -1.1, low: -2, high: 0.1 } },
+      regularity: { value: 84.6, typical: 81, years: { value: -0.4, low: -2, high: 1.5 } },
+      days: 20,
+      trend: days.map((day) => ({ date: date(day), value: day < 14 ? null : -2 - day / 50 })),
+    },
     recap: {
       days: 21,
       heart_beats: 1_900_000,

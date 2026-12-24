@@ -25,6 +25,15 @@ body {
     400 1rem / 1.55 "Archivo Variable",
     sans-serif;
 }
+body[data-page="body"] {
+  background-image: linear-gradient(#472a5c, #6b3348 24%, #281c42 56%, var(--ground));
+}
+body[data-page="night"] {
+  background-image: linear-gradient(#0b1838, #10224f 40%, var(--ground));
+}
+body[data-page="recap"] {
+  background-image: linear-gradient(#123b52, #17264d 45%, var(--ground));
+}
 h1,
 h2,
 p,
@@ -656,6 +665,39 @@ th {
 }
 .bird {
   max-width: 22rem;
+}
+
+/* Body */
+.big {
+  font-size: clamp(4.6rem, 3.6rem + 5vw, 7rem);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.body h1 {
+  margin-top: 0.5rem;
+}
+.body .opening .plain {
+  min-height: 44px;
+  margin-top: 0.9rem;
+}
+.ruler {
+  max-width: 40rem;
+}
+.tick {
+  stroke: var(--soft);
+}
+.part {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+.part .soft,
+.part svg {
+  grid-column: 1 / -1;
 }
 
 /* Recap */

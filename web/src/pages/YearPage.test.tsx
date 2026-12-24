@@ -87,11 +87,12 @@ describe("headline", () => {
 
   it("does not claim anything without a result", () => {
     const reason = "5 of 8 nights before free days needed";
-    show({ social_jet_lag: { status: "not_calculable", reason } });
+    const missing = { status: "not_calculable", reason } as const;
+    show({ social_jet_lag: missing, chronotype: missing });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Every night, in one picture",
     );
-    expect(screen.getByRole("button", { name: /Free days/ }).textContent).toContain("Not enough");
+    expect(screen.getByRole("button", { name: /Your bird/ }).textContent).toContain("Not enough");
     expect(document.body.textContent).toContain(reason);
   });
 });

@@ -17,6 +17,7 @@ It is unofficial, not affiliated with Zepp or Amazfit, and not a medical device.
 | Sleep regularity | How alike are your days? | Sleep Regularity Index, Phillips et al. 2017 |
 | Social jet lag | How much later do you sleep on free days? | Midpoints of sleep, Roenneberg et al. 2019 |
 | Chronotype | Are you an early or a late bird, compared with 53,689 people? | Midpoint of sleep on free days, Fischer et al. 2017 |
+| Body age | How many years do your resting heart rate, steps and regularity add or take away? | Experimental: published hazard ratios turned into years, Spiegelhalter 2016 |
 | Sleep debt | How far are the last 14 days from your target? | A simple sum, not a validated measure |
 | Heart rate rhythm | What is the level, size and timing of your average day? | Cosinor, Cornelissen 2014 |
 

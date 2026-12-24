@@ -10,7 +10,7 @@ Strapsight reads a Zepp export from an Amazfit Helio Strap and reports sleep and
 
 **Not planned:** a database or user accounts. The app is a small tool that each person runs on their own export, so there is nothing to store.
 
-**Not in the first version:** uploads to a hosted server, other devices, sleep stage analysis, fitness age, forecasts, medical advice.
+**Not in the first version:** uploads to a hosted server, other devices, sleep stage analysis, forecasts, medical advice.
 
 ## 2. Reading the export
 
@@ -73,7 +73,7 @@ Only one real export has been examined, so the code measures instead of assuming
 | Missing files | `HEARTRATE_AUTO`, `ACTIVITY_MINUTE` and `SPORT` are optional. Metrics that need them are "not calculable" |
 | Unknown sleep stages or formats | An error says what is not recognised |
 
-The app asks the user only for what no export contains: home time zone, free days and sleep target. All three have a default.
+The app asks the user only for what the files it reads do not contain: home time zone, free days and sleep target, which have a default, and an optional age.
 
 ## 3. Metrics
 
@@ -166,10 +166,36 @@ Minutes inside a workout and in the following 60 minutes† are excluded from th
 - **Trips** are left out.
 - **Source:** Cornelissen 2014 [7].
 
-### 3.6 Recap
+### 3.6 Body age (experimental)
+How many years three habits add to the calendar age, or take away.
+
+```
+years    = 10 × ln(hazard ratio against a typical person)
+body age = calendar age + years of (resting heart rate + steps + sleep regularity)
+```
+
+The factor 10 follows Spiegelhalter: the risk of dying grows by about 10% with each year of age, so a hazard ratio can be read as years.
+
+| Habit | How it is measured here | Link to mortality | Typical value |
+|---|---|---|---|
+| Resting heart rate | Mean of daily medians while awake, after 5 minutes† without a step, out of bed, and an hour after any workout | 1.09 per 10 bpm [10], a straight line from 45 to 90 bpm | 72 bpm, mean of adults who had been sitting quietly for 4 minutes [11] |
+| Steps | Mean of the days with 80%† of the minutes known | 1, 0.60, 0.55 and 0.47 at 3,553, 5,801, 7,842 and 10,901 steps [12] | 6,822, halfway between the two middle groups |
+| Sleep regularity | The index of 3.1 | 1, 0.80, 0.75, 0.72 and 0.70 at 65.1, 75.6, 81.0, 85.2 and 89.8 points, adjusted for physical activity [13] | 81.0, the middle group |
+
+Between two groups the logarithm of the hazard is interpolated. Beyond the outer groups it stays the same, because the studies say nothing there.
+
+- **Interval:** it combines other days of the same life (bootstrap) with the published intervals of the hazard ratios. Each group is drawn independently, which makes it slightly too wide.
+- **Minimum data†:** 14 days with steps, 14 with a resting heart rate of at least 30 minutes, and a result for sleep regularity. Trips are left out.
+- **Shown:** the age with its interval, the three parts, and the difference over the previous 28 days. The words "younger" and "older" appear only if the whole interval is on one side of zero.
+- **Calendar age:** optional, asked in the settings. `USER` has the birthday but stays closed. Without an age only the difference is shown.
+- **Limits:** these are differences between groups of people and not effects of changing a habit. The habits overlap, so the sum is probably too large. The people were mostly older adults. A wrist strap is not a clinical measurement.
+- **Not used:** a fitness age from estimated oxygen uptake. The error of the estimate, 1.45 MET, is worth about 15 years at the rate at which fitness declines with age.
+- **Source of the method:** Spiegelhalter 2016 [9].
+
+### 3.7 Recap
 Counts and records, not estimates: heart beats and steps recorded, the longest night, the night that began latest and the one that ended earliest. Beats are counted only while the strap records, so the real number is higher. Steps taken while the time zone is not known are left out. The interface turns steps into a distance with 70 cm a step†, and says so.
 
-### 3.7 Not calculable
+### 3.8 Not calculable
 Each metric returns either a result or a reason, for example "9 of 14 valid days". The interface shows that reason in place of the number.
 
 ## 4. Screens
@@ -177,14 +203,15 @@ Each metric returns either a result or a reason, for example "9 of 14 valid days
 1. **Year.** Every night as a ray of a wheel, then each metric in plain words with its chart. The range, the method and the limits are one tap away. The order of the parts can be changed and is kept in the browser. The demo starts here.
 2. **Sleep.** Regularity, social jet lag and sleep debt, below a chart of every night.
 3. **Heart rate.** Daily rhythm with and without workouts.
-4. **Recap.** Counts and records of the recording, one poster each.
-5. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
-6. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
-7. **Methods.** Formulas, sources, limits, and the path the data take.
+4. **Body.** The body age, its parts and the daily rhythm of the heart.
+5. **Recap.** Counts and records of the recording, one poster each.
+6. **Data quality.** Period covered, hours with data per day, date shift found, trips with their time difference from home, incomplete days and why. A clock change at home is not a trip.
+7. **Your export.** Private mode starts here: file, password, home time zone and free days. The demo explains why it cannot receive files.
+8. **Methods.** Formulas, sources, limits, and the path the data take.
 
 A line at the top always says whether the report shows the invented person or the open export. The browser keeps the file and its password in memory until the export is closed or the page is left.
 
-A settings panel holds home time zone, free days, sleep target and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
+A settings panel holds home time zone, free days, sleep target, age and period. Each metric card shows the value, interval, days used, days excluded and main limit. The interface formats and draws; it never computes a metric.
 
 The words follow the range of the result: the title says that free days move the night only if the whole interval is on one side of zero. No value is called good or bad.
 
@@ -268,3 +295,8 @@ The person in the demo has a full year of data and a less regular heart rate: it
 6. Watson NF et al. (2015). Recommended amount of sleep for a healthy adult. *Sleep* 38(6):843-844. doi:10.5665/sleep.4716. Checked in the full text.
 7. Cornelissen G (2014). Cosinor-based rhythmometry. *Theoretical Biology and Medical Modelling*. doi:10.1186/1742-4682-11-16. Formula checked in the full text.
 8. Fischer D et al. (2017). Chronotypes in the US: influence of age and sex. *PLoS ONE* 12(6):e0178782. doi:10.1371/journal.pone.0178782. Values checked in the full text.
+9. Spiegelhalter D (2016). How old are you, really? Communicating chronic risk through "effective age" of your body and organs. *BMC Medical Informatics and Decision Making*. doi:10.1186/s12911-016-0342-z. Checked in the full text.
+10. Zhang D et al. (2016). Resting heart rate and all-cause and cardiovascular mortality in the general population: a meta-analysis. *CMAJ*. doi:10.1503/cmaj.150535. Abstract only.
+11. Ostchega Y et al. (2011). Resting pulse rate reference data for children, adolescents, and adults: United States, 1999-2008. *National Health Statistics Reports* 41. Abstract only.
+12. Paluch AE et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. *Lancet Public Health*. doi:10.1016/S2468-2667(21)00302-9. Abstract only.
+13. Windred DP et al. (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*. doi:10.1093/sleep/zsad253. Tables 1 and 2 checked in the full text.

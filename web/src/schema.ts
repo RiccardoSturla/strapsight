@@ -60,6 +60,28 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * BodyAgeOut
+         * @description Calendar age plus the years of three habits. `age` is null until the user gives it.
+         */
+        BodyAgeOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "ok";
+            /** Age */
+            age: number | null;
+            body_age: components["schemas"]["IntervalOut"] | null;
+            difference: components["schemas"]["IntervalOut"];
+            heart_rate: components["schemas"]["PartOut"];
+            steps: components["schemas"]["PartOut"];
+            regularity: components["schemas"]["PartOut"];
+            /** Days */
+            days: number;
+            /** Trend */
+            trend: components["schemas"]["TrendPoint"][];
+        };
+        /**
          * ChronotypeOut
          * @description The middle of sleep on free days, in hours since local midnight, compared with others.
          */
@@ -204,6 +226,17 @@ export interface components {
             reason: string;
         };
         /**
+         * PartOut
+         * @description One habit, its typical value and the years it adds.
+         */
+        PartOut: {
+            /** Value */
+            value: number;
+            /** Typical */
+            typical: number;
+            years: components["schemas"]["IntervalOut"];
+        };
+        /**
          * Period
          * @description Consecutive days, first and last included.
          */
@@ -246,6 +279,8 @@ export interface components {
             first_day?: string | null;
             /** Last Day */
             last_day?: string | null;
+            /** Age */
+            age?: number | null;
         };
         /**
          * Problem
@@ -342,6 +377,8 @@ export interface components {
             rhythm: components["schemas"]["RhythmOut"] | components["schemas"]["NotCalculableOut"];
             /** Rhythm With Workouts */
             rhythm_with_workouts: components["schemas"]["RhythmOut"] | components["schemas"]["NotCalculableOut"];
+            /** Body Age */
+            body_age: components["schemas"]["BodyAgeOut"] | components["schemas"]["NotCalculableOut"];
             recap: components["schemas"]["RecapOut"];
         };
         /**

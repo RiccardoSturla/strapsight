@@ -24,6 +24,14 @@ const METHODS: Method[] = [
     sources: [2, 3],
   },
   {
+    name: "Body age, experimental",
+    formula: "body age = your age + 10 × Σ ln(hazard ratio)",
+    text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (typical value 6,800 a day) and sleep regularity (typical value 81). The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
+    needs:
+      "14 days with steps and with 30 minutes awake and still, and the needs of sleep regularity.",
+    sources: [9, 10, 11, 12, 13],
+  },
+  {
     name: "Chronotype",
     formula: "MSF = mean middle of sleep on free days",
     text: "It is compared with 53,689 people in the United States: a quarter of them are earlier than 02:24 and a quarter later than 04:15. The average is 03:26, and the study calls anything after 06:00 very late. The five birds are our names for the groups between these values.",
@@ -78,6 +86,26 @@ const SOURCES: [string, string][] = [
   [
     "Fischer et al., 2017. Chronotypes in the US: influence of age and sex. PLoS ONE.",
     "https://doi.org/10.1371/journal.pone.0178782",
+  ],
+  [
+    "Spiegelhalter, 2016. How old are you, really? Communicating chronic risk through effective age. BMC Medical Informatics and Decision Making.",
+    "https://doi.org/10.1186/s12911-016-0342-z",
+  ],
+  [
+    "Zhang et al., 2016. Resting heart rate and all-cause and cardiovascular mortality in the general population. CMAJ.",
+    "https://doi.org/10.1503/cmaj.150535",
+  ],
+  [
+    "Paluch et al., 2022. Daily steps and all-cause mortality. Lancet Public Health.",
+    "https://doi.org/10.1016/S2468-2667(21)00302-9",
+  ],
+  [
+    "Windred et al., 2024. Sleep regularity is a stronger predictor of mortality risk than sleep duration. Sleep.",
+    "https://doi.org/10.1093/sleep/zsad253",
+  ],
+  [
+    "Ostchega et al., 2011. Resting pulse rate reference data. National Health Statistics Reports.",
+    "https://pubmed.ncbi.nlm.nih.gov/21905522/",
   ],
 ];
 

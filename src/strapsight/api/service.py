@@ -1,6 +1,7 @@
 """What the server and the browser version have in common: the demo, an analysis, its errors."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from functools import lru_cache
 from io import BytesIO
 from typing import Any, BinaryIO
@@ -19,10 +20,14 @@ from strapsight.result import NotCalculable
 from strapsight.synthetic import DEMO_PERSON, make_export
 from strapsight.timeline import Timeline, build_timeline
 
+DEMO_AGE = 34
+"""Of the invented person, unless another age is chosen."""
+
 
 def demo(preferences: PreferencesIn) -> ReportOut | NotCalculableOut:
     """Return the report on the invented person."""
-    return to_json(_demo_report(preferences.to_preferences()))
+    chosen = preferences.to_preferences()
+    return to_json(_demo_report(replace(chosen, age=chosen.age or DEMO_AGE)))
 
 
 def analyse_export(

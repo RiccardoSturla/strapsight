@@ -122,6 +122,7 @@ it("sends the settings and keeps the report if they are refused", async () => {
   const dialog = within(screen.getByRole("dialog"));
   await userEvent.click(dialog.getByLabelText("Fri"));
   await userEvent.selectOptions(dialog.getByLabelText(/Sleep target/), "7 h 30 min");
+  await userEvent.type(dialog.getByLabelText(/Your age/), "40");
   answer = { detail: "last_day: the period ends before it starts" };
   status = 422;
   await userEvent.click(dialog.getByRole("button", { name: "Update the report" }));
@@ -134,6 +135,7 @@ it("sends the settings and keeps the report if they are refused", async () => {
     free_weekdays: [5, 6, 4],
     holidays: [],
     sleep_target: 7.5,
+    age: 40,
     first_day: null,
     last_day: null,
   });
