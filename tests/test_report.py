@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import pytest
 
+from strapsight.metrics.body_age import BodyAge
 from strapsight.metrics.chronotype import Chronotype
 from strapsight.metrics.heart_rate_rhythm import HeartRateRhythm
 from strapsight.metrics.regularity import SleepRegularity
@@ -11,7 +12,7 @@ from strapsight.metrics.sleep_debt import SleepDebt, sleep_debt
 from strapsight.metrics.social_jet_lag import FreeDays, SocialJetLag
 from strapsight.report import Preferences, Report, analyse, make_report
 from strapsight.result import NotCalculable
-from strapsight.synthetic import Person, make_export
+from strapsight.synthetic import Person, Trip, make_export
 from strapsight.timeline import Timeline, build_timeline
 from tests.conftest import read
 
@@ -104,6 +105,30 @@ def test_short_periods_give_reasons_and_no_errors(timeline: Timeline, days: int)
 
     assert isinstance(report.social_jet_lag, NotCalculable)
     assert isinstance(report.rhythm, NotCalculable)
+
+
+def test_period_inside_a_trip_and_wrong_home_zone_are_explained(
+    timeline: Timeline, tables: dict[str, pd.DataFrame]
+) -> None:
+    trip = Preferences(first_day=date(2025, 9, 12), last_day=date(2025, 9, 19))
+    elsewhere = analyse(tables, ZoneInfo("Asia/Tokyo"))
+    assert isinstance(elsewhere, Report)
+    for report in (report_of(timeline, trip), elsewhere):
+        assert report.nights["away"].all()
+        assert report.regularity == NotCalculable("0 of 14 pairs of complete days needed")
+        assert isinstance(report.rhythm, NotCalculable)
+        assert report.recap.latest_night is None
+
+
+def test_long_trip_leaves_no_interval_empty() -> None:
+    abroad = Trip(date(2025, 8, 26), date(2026, 1, 1), "America/New_York")
+    report = analyse(read(make_export(Person(trip=abroad))), BERLIN)
+    assert isinstance(report, Report)
+    regularity, age = report.regularity, report.body_age
+    assert isinstance(regularity, SleepRegularity)
+    assert isinstance(age, BodyAge)
+    assert regularity.low < regularity.value < regularity.high
+    assert age.low < age.difference < age.high
 
 
 def test_empty_period_and_unusable_export_are_explained(timeline: Timeline) -> None:

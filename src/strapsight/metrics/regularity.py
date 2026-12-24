@@ -95,9 +95,11 @@ def _compare_days(
 
 
 def _index(matches: NDArray[np.float64], known: NDArray[np.float64]) -> NDArray[np.float64]:
-    """Turn sums per minute of the day (columns) into one index per row."""
-    share = np.divide(matches, known, out=np.full(matches.shape, np.nan), where=known > 0)
-    return np.asarray(200 * (np.nanmean(share, axis=1) - 0.5))
+    """Turn sums per minute of the day (columns) into one index per row, missing without data."""
+    share = np.divide(matches, known, out=np.zeros(matches.shape), where=known > 0)
+    found = (known > 0).sum(axis=1)
+    mean = np.divide(share.sum(axis=1), found, out=np.full(len(share), np.nan), where=found > 0)
+    return np.asarray(200 * (mean - 0.5))
 
 
 def _trend(

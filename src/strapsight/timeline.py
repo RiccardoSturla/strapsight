@@ -80,9 +80,12 @@ class Timeline:
         next_start = self.nights["start"].shift(-1)
         for _, trip in self.nights[self.nights["away"]].groupby(trips):
             start, end = previous_end[trip.index[0]], next_start[trip.index[-1]]
-            after = away.index >= start if pd.notna(start) else True
-            before = away.index < end if pd.notna(end) else True
-            away[after & before] = True
+            during = np.full(len(away), True)
+            if pd.notna(start):
+                during &= away.index >= start
+            if pd.notna(end):
+                during &= away.index < end
+            away[during] = True
         return away
 
     def between(self, first_day: date, last_day: date) -> Timeline:

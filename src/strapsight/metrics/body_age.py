@@ -258,8 +258,9 @@ def _daily_habits(timeline: Timeline, night_rate: pd.Series[float]) -> pd.DataFr
 
 
 def _resampled_mean(daily: pd.Series[float], weights: Array) -> Array:
-    known = daily.notna().to_numpy()
-    return np.asarray(weights @ daily.fillna(0).to_numpy() / (weights @ known))
+    known = weights @ daily.notna().to_numpy()
+    total = weights @ daily.fillna(0).to_numpy()
+    return np.asarray(np.divide(total, known, out=np.full(len(weights), np.nan), where=known > 0))
 
 
 def _trend(recent: pd.DataFrame, curves: dict[Habit, Curve], constant: float) -> pd.Series[float]:

@@ -77,7 +77,7 @@ def social_jet_lag(
         differences = weights @ (hours * is_free) / (weights @ is_free) - weights @ (
             hours * is_work
         ) / (weights @ is_work)
-    low, high = percentile_interval(differences[np.isfinite(differences)])
+    low, high = percentile_interval(differences)
 
     free_midpoint, work_midpoint = float(midpoint[free].mean()), float(midpoint[~free].mean())
     return SocialJetLag(
