@@ -55,10 +55,10 @@ const METHODS: Method[] = [
   {
     name: "Body age, experimental",
     formula: "body age = your age + 10 × Σ ln(hazard ratio)",
-    text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (typical value 6,800 a day) and sleep regularity (typical value 81). The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
+    text: "The risk of dying grows by about 10% with each year of age, so a published link between a habit and mortality can be read as years. The habits and their goals follow WHOOP, where it can be done with this export. They are resting heart rate (9% more risk for 10 beats more, typical value 72), steps (goal 8,000 a day, or 6,000 from the age of 60), strength training (goal 40 minutes a week, and more takes nothing away), hours of sleep (goal 7, and more changes nothing), sleep regularity (typical value 81) and the body mass index (goal 20 to 25). A minute of running, cycling or swimming counts as at least 100 steps. The range includes the uncertainty of the studies. The habits overlap, so the sum is probably too large, and it describes groups of people rather than you.",
     needs:
-      "14 days with steps and with 30 minutes awake and still, and the needs of sleep regularity.",
-    sources: [9, 10, 11, 12, 13],
+      "14 days with steps, with a night and with 30 minutes awake and still, and the needs of sleep regularity. Strength needs recorded workouts, and the body mass index your height and weight.",
+    sources: [9, 10, 11, 12, 13, 14, 19, 20, 21, 22],
   },
   {
     name: "Chronotype",
@@ -155,6 +155,22 @@ const SOURCES: [string, string][] = [
   [
     "Zepp Health. Workout Extension, appendix: workout type values. Zepp OS developers documentation.",
     "https://docs.zepp.com/docs/guides/workout-extension/quick-start/",
+  ],
+  [
+    "WHOOP, 2025. Advancing personalized longevity insights with wearable data: the WHOOP Healthspan feature. White paper.",
+    "https://bengreenfieldlife.com/wp-content/uploads/2025/09/WHOOP_2025_White_Paper_Healthspan.pdf.pdf",
+  ],
+  [
+    "Momma et al., 2022. Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases. British Journal of Sports Medicine.",
+    "https://doi.org/10.1136/bjsports-2021-105061",
+  ],
+  [
+    "Saint-Maurice et al., 2024. Associations between actigraphy-measured sleep duration, continuity, and timing with mortality in the UK Biobank. Sleep.",
+    "https://doi.org/10.1093/sleep/zsad312",
+  ],
+  [
+    "Global BMI Mortality Collaboration, 2016. Body-mass index and all-cause mortality. Lancet.",
+    "https://doi.org/10.1016/S0140-6736(16)30175-1",
   ],
 ];
 
